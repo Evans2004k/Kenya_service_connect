@@ -81,6 +81,22 @@ function ProviderForm() {
 
         <div className="mb-3">
           <label className="form-label fw-bold">
+            Email:
+          </label>
+
+          <input
+            type="email"
+            name="email"
+            className="form-control"
+            placeholder="example@gmail.com"
+            value={formData.email}
+            onChange={handleChange}
+            required
+          />
+        </div>
+
+        <div className="mb-3">
+          <label className="form-label fw-bold">
             Phone Number:
           </label>
 
