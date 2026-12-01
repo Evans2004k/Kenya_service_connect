@@ -1,0 +1,239 @@
+
+/* =================================
+   GENERAL PAGE STYLING
+================================= */
+
+.how-it-works-page {
+  background-color: #fbf0df;
+  color: #111;
+  width: 100%;
+  overflow: hidden;
+}
+
+.how-it-works-page * {
+  box-sizing: border-box;
+}
+
+/* =================================
+   HERO SECTION
+================================= */
+
+.how-hero {
+  background-color: #f5292d;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.how-hero-content {
+  max-width: 850px;
+}
+
+.how-hero h1 {
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  color: #fff4e5;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+
+.how-hero p {
+  color: #fff4e5;
+  font-size: 17px;
+  line-height: 1.7;
+  max-width: 650px;
+  margin: auto;
+}
+
+/* =================================
+   SECTION HEADINGS
+================================= */
+
+.section-heading {
+  text-align: center;
+  max-width: 750px;
+  margin: 0 auto 40px;
+}
+
+.section-heading span {
+  color: #e42b2f;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.section-heading h2 {
+  font-size: 30px;
+  margin: 12px 0;
+}
+
+.section-heading p {
+  color: #555;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* =================================
+   CUSTOMER SECTION
+================================= */
+
+.customer-section {
+  padding: 70px 6%;
+  background-color: #fbf0df;
+}
+
+.steps-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 25px;
+}
+
+.step-card {
+  width: 100%;
+  max-width: 650px;
+  min-height: 150px;
+  background-color: #fff;
+  border-radius: 12px;
+  padding: 28px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+  transition: transform 0.3s ease,
+              box-shadow 0.3s ease;
+}
+
+.step-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.step-number {
+  color: #ed3034;
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.step-card h3 {
+  font-size: 21px;
+  margin-bottom: 12px;
+}
+
+.step-card p {
+  color: #555;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* =================================
+   BUTTONS
+================================= */
+
+.steps-action {
+  text-align: center;
+  margin-top: 35px;
+}
+
+.how-btn,
+.provider-btn {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: 30px;
+  padding: 15px 30px;
+  font-weight: 700;
+  transition: 0.3s ease;
+}
+
+.how-btn {
+  background-color: #000;
+  color: #fff;
+}
+
+.how-btn:hover {
+  background-color: #333;
+}
+
+/* =================================
+   PROVIDER SECTION
+================================= */
+
+.provider-section {
+  background-color: #000;
+  color: #fff;
+  margin: 20px;
+  padding: 70px 6%;
+  border-radius: 12px;
+}
+
+.provider-heading h2 {
+  color: #fff;
+}
+
+.provider-heading p {
+  color: #ddd;
+}
+
+.provider-heading span {
+  color: #ffb02e;
+}
+
+.provider-card {
+  background-color: #f1e6ca;
+  color: #111;
+}
+
+.provider-card p {
+  color: #444;
+}
+
+.provider-btn {
+  background-color: #ffad28;
+  color: #000;
+}
+
+.provider-btn:hover {
+  background-color: #ffd16a;
+}
+
+/* =================================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 768px) {
+
+  .how-hero {
+    min-height: 240px;
+    padding: 45px 20px;
+  }
+
+  .how-hero h1 {
+    font-size: 34px;
+  }
+
+  .how-hero p {
+    font-size: 15px;
+  }
+
+  .customer-section {
+    padding: 50px 20px;
+  }
+
+  .section-heading h2 {
+    font-size: 25px;
+  }
+
+  .provider-section {
+    margin: 10px;
+    padding: 50px 20px;
+  }
+
+  .step-card {
+    padding: 22px;
+  }
+
+  .step-card h3 {
+    font-size: 19px;
+  }
+
+}
