@@ -4,6 +4,7 @@ import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 
 import Home from './pages/Home';
+import ServiceProviders from "./pages/ServiceProviders";
 import HowItWorks from "./pages/HowItWorks";
 import BecomeProvider from './pages/BecomeProvider';
 
@@ -13,11 +14,23 @@ function App() {
   return (
     <Routes>
 
-      <Route path="/" element={<Home />} />
+      <Route path="/"
+       element={<Home />}
+      />
 
       <Route
-        path="/provider/register" element={<BecomeProvider />} />
-      <Route path="/how-it-works" element={<HowItWorks />} />
+        path="/service-providers"
+        element={<ServiceProviders />}
+       />
+
+      <Route
+        path="/provider/register" 
+        element={<BecomeProvider />} 
+      />
+
+      <Route path="/how-it-works" 
+      element={<HowItWorks />}
+      />
 
     </Routes>
   );
