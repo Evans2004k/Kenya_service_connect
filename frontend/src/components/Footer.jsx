@@ -28,10 +28,10 @@ function Footer() {
             <h5 className="fw-bold">Quick Links</h5>
 
             <ul className="list-unstyled">
-              <li><a href="#home" className="footer-link">Home</a></li>
-              <li><a href="#categories" className="footer-link">Services</a></li>
-              <li><a href="#providers" className="footer-link">Providers</a></li>
-              <li><a href="#how-it-works" className="footer-link">How It Works</a></li>
+              <li><a href="/" className="footer-link">Home</a></li>
+              <li><a href="/services" className="footer-link">Services</a></li>
+              <li><a href="/service-providers" className="footer-link">Service Providers</a></li>
+              <li><a href="/how-it-works" className="footer-link">How It Works</a></li>
             </ul>
 
           </div>
