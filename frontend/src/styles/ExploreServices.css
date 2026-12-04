@@ -1,0 +1,253 @@
+
+/* =================================
+   EXPLORE SERVICES PAGE
+================================= */
+
+.explore-services-page {
+  width: 100%;
+  min-height: 100vh;
+  background-color: #f7efd9;
+  color: #17291f;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =================================
+   HERO SECTION
+================================= */
+
+.services-hero {
+  width: 100%;
+  min-height: 300px;
+  background-color: #17291f;
+  display: flex;
+  align-items: center;
+  padding: 60px 9%;
+  box-sizing: border-box;
+}
+
+.services-hero-content {
+  max-width: 850px;
+}
+
+.services-hero h1 {
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 800;
+  color: #f7efd9;
+  margin: 0 0 12px;
+  line-height: 1.15;
+}
+
+.services-hero p {
+  max-width: 620px;
+  font-size: 19px;
+  line-height: 1.6;
+  color: #e8dfc9;
+  margin: 0;
+}
+
+/* =================================
+   CATEGORY SECTION
+================================= */
+
+.categories-section {
+  background-color: #f7efd9;
+  padding: 48px 8.7%;
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+/* =================================
+   CATEGORY CARD
+================================= */
+
+.category-card {
+  background-color: #ffffff;
+  border: 1px solid #e8e1d2;
+  border-radius: 30px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: transform 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+}
+
+/* =================================
+   PROVIDER COUNT BADGES
+================================= */
+
+.provider-count {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 6px 17px;
+  border-radius: 30px;
+  font-size: 15px;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 17px;
+}
+
+.provider-count.green {
+  background-color: #168c4b;
+}
+
+.provider-count.orange {
+  background-color: #f9a01b;
+  color: #17291f;
+}
+
+.provider-count.pink {
+  background-color: #c13c91;
+}
+
+.provider-count.blue {
+  background-color: #218ca5;
+}
+
+.provider-count.red {
+  background-color: #e9362d;
+}
+
+.provider-count.dark {
+  background-color: #17291f;
+}
+
+/* =================================
+   CATEGORY TEXT
+================================= */
+
+.category-card h2 {
+  font-size: 23px;
+  font-weight: 750;
+  color: #17291f;
+  margin: 0 0 8px;
+}
+
+.category-description {
+  color: #68756f;
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 0 0 13px;
+}
+
+/* =================================
+   SUBCATEGORY TAGS
+================================= */
+
+.subcategory-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.subcategory-tag {
+  display: inline-block;
+  background-color: #eee8da;
+  color: #66736e;
+  border-radius: 25px;
+  padding: 6px 13px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
+/* =================================
+   EXPLORE BUTTON
+================================= */
+
+.explore-category-btn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+  background-color: #17291f;
+  color: #ffffff;
+  padding: 14px 12px;
+  border-radius: 35px;
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: auto;
+  transition: background-color 0.25s ease,
+              transform 0.25s ease;
+}
+
+.explore-category-btn:hover {
+  background-color: #f9a01b;
+  color: #17291f;
+  transform: translateY(-2px);
+}
+
+/* =================================
+   TABLET RESPONSIVENESS
+================================= */
+
+@media (max-width: 992px) {
+
+  .categories-section {
+    padding: 40px 5%;
+  }
+
+  .categories-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .services-hero {
+    padding: 55px 6%;
+  }
+}
+
+/* =================================
+   MOBILE RESPONSIVENESS
+================================= */
+
+@media (max-width: 600px) {
+
+  .services-hero {
+    min-height: 250px;
+    padding: 45px 22px;
+  }
+
+  .services-hero h1 {
+    font-size: 36px;
+  }
+
+  .services-hero p {
+    font-size: 16px;
+  }
+
+  .categories-section {
+    padding: 28px 16px;
+  }
+
+  .categories-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .category-card {
+    padding: 22px;
+    border-radius: 23px;
+  }
+
+  .category-card h2 {
+    font-size: 21px;
+  }
+
+  .subcategory-tag {
+    font-size: 13px;
+  }
+
+}

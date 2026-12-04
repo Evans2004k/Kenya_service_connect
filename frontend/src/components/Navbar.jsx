@@ -31,9 +31,10 @@ function Navbar() {
             </li>
 
             <li className="nav-item">
-              <a className="nav-link" href="#categories">
-                Explore Services
-              </a>
+              <Link to="/services"
+              className="nav-link fw-bold">
+                Explore services
+              </Link>
             </li>
 
             <li className="nav-item">
