@@ -61,15 +61,19 @@ function Navbar() {
             </li>
 
             <li className="nav-item">
-              <a className="nav-link" href="/login">
+              <Link 
+              to="/login"
+              className="btn btn-outline-warning fw-bold px-4">
                 Login
-              </a>
+              </Link>
             </li>
+
+            <br />
 
             <li className="nav-item">
               <Link
-               to="/provider/register"
-               className="btn btn-warning fw-bold px-4">
+               to="/join"
+               className="btn btn-outline-warning fw-bold px-4">
                Join
                </Link>
             </li>

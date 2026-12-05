@@ -1,5 +1,6 @@
 
 import React from "react";
+import { Link } from "react-router-dom";
 
 function ProviderCard({ provider }) {
   return (
@@ -41,9 +42,12 @@ function ProviderCard({ provider }) {
         </div>
 
         <div>
-          <button type="button" className="view-profile-btn">
-            View Profile
-          </button>
+          <Link
+           to={`/providers/${provider.id}`}
+           className="view-profile-btn"
+         >
+           View Profile
+         </Link>
 
           <a href={`tel:${provider.phone}`} className="call-provider-btn">
             Call {provider.phone}

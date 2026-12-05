@@ -1,0 +1,149 @@
+
+.provider-details-page {
+  background: #faf1e3;
+  min-height: 75vh;
+  padding: 50px 20px;
+}
+
+.provider-profile-container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 25px;
+  color: #222;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.back-link:hover {
+  color: #d9a62e;
+}
+
+.provider-profile {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 35px;
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.profile-image-container {
+  width: 100%;
+}
+
+.profile-image {
+  width: 100%;
+  height: 400px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.profile-information h1 {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.profile-category {
+  color: #d9a62e;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.profile-description {
+  line-height: 1.7;
+  color: #555;
+  margin: 20px 0;
+}
+
+.profile-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.profile-status span {
+  background: #e8f5ec;
+  color: #087b45;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.verified-badge {
+  background: #d9f3e5 !important;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.call-provider-btn,
+.whatsapp-provider-btn {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 7px;
+  text-decoration: none;
+  color: white;
+  font-weight: 600;
+  text-align: center;
+}
+
+.call-provider-btn {
+  background: #212529;
+}
+
+.whatsapp-provider-btn {
+  background: #008f55;
+}
+
+.call-provider-btn:hover,
+.whatsapp-provider-btn:hover {
+  opacity: 0.85;
+  color: white;
+}
+
+.loading-message,
+.provider-error {
+  text-align: center;
+  padding: 80px 20px;
+}
+
+.provider-error a {
+  color: #087b45;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+
+  .provider-profile {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .profile-image {
+    height: 280px;
+  }
+
+  .profile-information h1 {
+    font-size: 24px;
+  }
+
+  .profile-actions {
+    flex-direction: column;
+  }
+
+  .profile-actions a {
+    width: 100%;
+  }
+
+}

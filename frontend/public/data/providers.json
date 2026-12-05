@@ -14,7 +14,7 @@
     "mobileService": true,
     "verified": true,
     "available": true,
-    "image": "/public/images/provider-plumber.jpg"
+    "image": "/images/provider-plumber.jpg"
   },
   {
     "id": 2,
@@ -30,7 +30,7 @@
     "mobileService": true,
     "verified": true,
     "available": true,
-    "image": "/public/images/provider-electrician.jpg"
+    "image": "/images/provider-electrician.jpg"
   },
   {
     "id": 3,
@@ -46,7 +46,7 @@
     "mobileService": true,
     "verified": true,
     "available": true,
-    "image": "/public/images/provider-salon.jpg"
+    "image": "/images/provider-salon.jpg"
   },
   {
     "id": 4,
@@ -62,7 +62,7 @@
     "mobileService": true,
     "verified": true,
     "available": true,
-    "image": "/public/images/HEHA-movers.webp"
+    "image": "/images/HEHA-movers.webp"
   },
   {
     "id": 5,
@@ -78,7 +78,7 @@
     "mobileService": true,
     "verified": true,
     "available": true,
-    "image": "/public/images/provider-plumber.jpg"
+    "image": "/images/provider-plumber.jpg"
   }
   
 ]

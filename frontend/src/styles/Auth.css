@@ -1,0 +1,246 @@
+
+/* Authentication page */
+
+.auth-page {
+  min-height: 80vh;
+  background: #f8f0e3;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 50px 20px;
+}
+
+.auth-card {
+  background: #ffffff;
+  width: 100%;
+  max-width: 480px;
+  padding: 35px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.auth-card h2 {
+  text-align: center;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: #212529;
+}
+
+.auth-subtitle {
+  text-align: center;
+  color: #777;
+  margin-bottom: 30px;
+}
+
+.auth-form-group {
+  margin-bottom: 20px;
+}
+
+.auth-form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.auth-form-group input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ced4da;
+  border-radius: 7px;
+  font-size: 15px;
+  outline: none;
+}
+
+.auth-form-group input:focus {
+  border-color: #e5ae28;
+  box-shadow: 0 0 0 3px rgba(229, 174, 40, 0.15);
+}
+
+.auth-extra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.auth-extra label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.auth-extra a,
+.auth-switch a,
+.auth-provider-link a {
+  color: #bd8a12;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-btn {
+  width: 100%;
+  padding: 13px;
+  background: #212529;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-btn:hover {
+  background: #e5ae28;
+  color: #212529;
+}
+
+.auth-message {
+  margin-top: 18px;
+  padding: 12px;
+  background: #fff3cd;
+  border-radius: 6px;
+  color: #664d03;
+  font-size: 14px;
+}
+
+.auth-switch,
+.auth-provider-link {
+  text-align: center;
+  margin-top: 22px;
+  font-size: 14px;
+}
+
+@media (max-width: 576px) {
+  .auth-card {
+    padding: 25px 20px;
+  }
+}
+
+
+
+/* JOIN / ACCOUNT SELECTION PAGE */
+
+.join-page {
+  min-height: 80vh;
+  background: #f8f0e3;
+  padding: 65px 20px;
+}
+
+.join-container {
+  max-width: 1050px;
+  margin: auto;
+  text-align: center;
+}
+
+.join-container h1 {
+  font-size: 36px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.join-subtitle {
+  color: #666;
+  margin-bottom: 40px;
+  font-size: 17px;
+}
+
+.join-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 30px;
+}
+
+.join-option-card {
+  background: white;
+  padding: 35px;
+  border-radius: 12px;
+  border: 1px solid #e5e5e5;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+
+.join-icon {
+  text-align: center;
+  font-size: 48px;
+  color: #d9a426;
+  margin-bottom: 15px;
+}
+
+.join-option-card h2 {
+  font-size: 23px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.join-option-card p {
+  color: #666;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.join-option-card ul {
+  padding-left: 22px;
+  margin: 20px 0;
+  line-height: 2;
+  flex-grow: 1;
+}
+
+.join-option-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  padding: 13px;
+  border-radius: 7px;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.consumer-btn {
+  background: #212529;
+  color: white;
+}
+
+.consumer-btn:hover {
+  background: #d9a426;
+  color: #212529;
+}
+
+.provider-btn {
+  background: #d9a426;
+  color: #212529;
+}
+
+.provider-btn:hover {
+  background: #212529;
+  color: white;
+}
+
+.join-login {
+  margin-top: 35px;
+  color: #666;
+}
+
+.join-login a {
+  color: #bd8a12;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .join-options {
+    grid-template-columns: 1fr;
+  }
+
+  .join-container h1 {
+    font-size: 28px;
+  }
+
+  .join-option-card {
+    padding: 25px;
+  }
+}

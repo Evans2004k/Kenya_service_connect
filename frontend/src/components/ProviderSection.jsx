@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link } from "react-router-dom";
+
 function ProviderSection() {
 
   // 1. Store providers and request status
@@ -10,6 +11,7 @@ function ProviderSection() {
 
   // 2. Fetch providers from the JSON file
   useEffect(() => {
+    const controller = new AbortController();
 
     const fetchProviders = async () => {
 
@@ -19,7 +21,9 @@ function ProviderSection() {
         setError('');
 
         // Send request to the JSON file
-        const response = await fetch('/data/providers.json');
+        const response = await fetch('/data/providers.json', {
+          signal: controller.signal,
+        });
 
         // Check whether the request was successful
         if (!response.ok) {
@@ -29,22 +33,32 @@ function ProviderSection() {
         // Convert response into JavaScript data
         const data = await response.json();
 
+        if (!Array.isArray(data)) {
+          throw new Error('Provider data must be a JSON array.');
+        }
+
         // Store retrieved providers
         setProviders(data);
 
       } catch (err) {
 
-        setError(err.message);
+        if (err.name !== 'AbortError') {
+          setError(err.message);
+        }
 
       } finally {
 
         // Stop loading regardless of success or failure
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
 
       }
     };
 
     fetchProviders();
+
+    return () => controller.abort();
 
   }, []);
 
@@ -98,11 +112,11 @@ function ProviderSection() {
           </div>
 
           <Link
-  to="/service-providers"
-  className="btn btn-outline-dark"
->
-  View All
-</Link>
+           to="/service-providers"
+           className="btn btn-outline-dark"
+           >
+            View All
+          </Link>
         </div>
 
         <div className="row g-4">
@@ -168,12 +182,12 @@ function ProviderSection() {
 
                   <div className="d-grid gap-2">
 
-                    <a
-                      href="/Service-Providers"
+                    <Link
+                      to={`/providers/${provider.id}`}
                       className="btn btn-dark"
                     >
                       View Profile
-                    </a>
+                    </Link>
 
                     <a
                       href={`tel:${provider.phone}`}
