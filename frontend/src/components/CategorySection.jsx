@@ -1,18 +1,59 @@
 
 import React from 'react';
+import { Link } from "react-router-dom";
 
 function CategorySection() {
 
   const categories = [
-    { name: 'Plumbing', icon: 'bi-droplet-fill', count: 412 },
-    { name: 'Electrical', icon: 'bi-lightning-fill', count: 380 },
-    { name: 'Salon & Beauty', icon: 'bi-scissors', count: 290 },
-    { name: 'Transport', icon: 'bi-car-front-fill', count: 150 },
-    { name: 'Laundry', icon: 'bi-basket-fill', count: 200 },
-    { name: 'Moving Services', icon: 'bi-truck', count: 98 },
-    { name: 'Tutors', icon: 'bi-book-fill', count: 120 },
-    { name: 'Cleaning', icon: 'bi-stars', count: 300 }
-  ];
+  {
+    name: "Plumbing",
+    filterValue: "Plumbing",
+    count: 412,
+    icon: "bi-droplet-fill"
+  },
+  {
+    name: "Electrical",
+    filterValue: "Electrical",
+    count: 380,
+    icon: "bi-lightning-fill"
+  },
+  {
+    name: "Salon & Beauty",
+    filterValue: "Hair & beauty",
+    count: 290,
+    icon: "bi-scissors"
+  },
+  {
+    name: "Transport",
+    filterValue: "Transport",
+    count: 150,
+    icon: "bi-car-front-fill"
+  },
+  {
+    name: "Laundry",
+    filterValue: "Laundry",
+    count: 200,
+    icon: "bi-basket-fill"
+  },
+  {
+    name: "Moving Services",
+    filterValue: "Cargo & logistics",
+    count: 98,
+    icon: "bi-truck"
+  },
+  {
+    name: "Tutors",
+    filterValue: "Tutors",
+    count: 120,
+    icon: "bi-book-half"
+  },
+  {
+    name: "Cleaning",
+    filterValue: "Cleaning",
+    count: 300,
+    icon: "bi-stars"
+  }
+];
 
   return (
     <section className="py-5" id="categories">
@@ -42,9 +83,14 @@ function CategorySection() {
                   {category.count} providers
                 </p>
 
-                <button className="btn btn-outline-dark btn-sm">
-                  Explore
-                </button>
+                
+                  <Link
+                     to={`/service-providers?category=${encodeURIComponent(category.filterValue)}`}
+                     className="btn btn-outline-dark w-100"
+                  >
+                    Explore
+                 </Link>
+                
 
               </div>
 

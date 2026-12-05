@@ -1,0 +1,85 @@
+
+const providers = [
+  {
+    id: 1,
+    name: "Otieno Plumbing Works",
+    category: "Plumbing",
+    description: "Residential and commercial plumbing services.",
+    price: 800,
+    rating: 4.8,
+    reviews: 214,
+    location: "Kileleshwa, Nairobi",
+    county: "Nairobi",
+    phone: "0712345678",
+    mobileService: true,
+    verified: true,
+    available: true,
+    image: "/images/plumber.jpg"
+  },
+  {
+    id: 2,
+    name: "Amani Electrical Services",
+    category: "Electrical",
+    description: "Electrical installation and repair services.",
+    price: 1000,
+    rating: 4.9,
+    reviews: 387,
+    location: "Kilimani, Nairobi",
+    county: "Nairobi",
+    phone: "0722908112",
+    mobileService: true,
+    verified: true,
+    available: true,
+    image: "/images/electrician.jpg"
+  },
+  {
+    id: 3,
+    name: "Fatuma Beauty Studio",
+    category: "Hair & beauty",
+    description: "Professional salon and beauty services.",
+    price: 500,
+    rating: 4.7,
+    reviews: 132,
+    location: "CBD, Nairobi",
+    county: "Nairobi",
+    phone: "0733552009",
+    mobileService: true,
+    verified: true,
+    available: true,
+    image: "/src/assets/providers/Fatuma-Beauty-Studio.webp"
+  },
+  {
+    id: 4,
+    name: "Heha Movers",
+    category: "Cargo & logistics",
+    description: "Household and office relocation services.",
+    price: 2500,
+    rating: 4.6,
+    reviews: 98,
+    location: "Kisumu Town, Kisumu",
+    county: "Kisumu",
+    phone: "0711223344",
+    mobileService: true,
+    verified: true,
+    available: true,
+    image: "/src/assets/providers/Heha-Movers.webp"
+  },
+  {
+    id: 5,
+    name: "Fresh Laundry Services",
+    category: "Laundry",
+    description: "Laundry, dry cleaning and pickup services.",
+    price: 300,
+    rating: 4.5,
+    reviews: 76,
+    location: "Nakuru Town, Nakuru",
+    county: "Nakuru",
+    phone: "0700112233",
+    mobileService: true,
+    verified: false,
+    available: true,
+    image: "/src/assets/providers/Fresh-Laundry-Services.webp"
+  }
+];
+
+export default providers;

@@ -1,81 +1,12 @@
 
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import ProviderCard from "../components/providerCard";
 
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
 import "../styles/ServiceProviders.css";
-
-// Provider images
-import plumberImage from "../assets/providers/provider-plumber.jpg";
-import electricianImage from "../assets/providers/provider-electrician.jpg";
-import salonImage from "../assets/providers/provider-salon.jpg";
-import moversImage from "../assets/providers/Heha-Movers.webp";
-
-// Demonstration provider data
-const providers = [
-  {
-    id: 1,
-    name: "Murimi Plumbing works",
-    category: "Plumbing",
-    description: "Plumbing services",
-    price: 800,
-    rating: 4.9,
-    reviews: 120,
-    location: "Kileleshwa, Nairobi",
-    image: plumberImage,
-    phone: "0712345678",
-    mobile: true,
-    verified: true,
-    open: true,
-  },
-  {
-    id: 2,
-    name: "Amani Electrical services",
-    category: "Electrical",
-    description: "Electrical services",
-    price: 500,
-    rating: 4.8,
-    reviews: 90,
-    location: "Westlands, Nairobi",
-    image: electricianImage,
-    phone: "0712345678",
-    mobile: true,
-    verified: true,
-    open: true,
-  },
-  {
-    id: 3,
-    name: "Beauty Bliss Salon",
-    category: "Hair & beauty",
-    description: "Salon services",
-    price: 1000,
-    rating: 4.7,
-    reviews: 75,
-    location: "Parklands, Nairobi",
-    image: salonImage,
-    phone: "0712345678",
-    mobile: true,
-    verified: true,
-    open: true,
-  },
-  {
-    id: 4,
-    name: "Heha Movers",
-    category: "Transport",
-    description: "Moving services",
-    price: 1500,
-    rating: 4.5,
-    reviews: 50,
-    location: "Roysambu, Nairobi",
-    image: moversImage,
-    phone: "0712345678",
-    mobile: true,
-    verified: false,
-    open: true,
-  },
-];
 
 const categories = [
   "Plumbing",
@@ -89,6 +20,7 @@ const categories = [
   "Automotive",
   "Technology & IT",
   "Catering & events",
+  "Tutors",
   "Other Services",
 ];
 
@@ -105,8 +37,78 @@ const counties = [
 
 function ServiceProviders() {
 
+// Read search parameters from the URL
+const [searchParams] = useSearchParams();
+
+// Read search information from the URL
+const initialService = searchParams.get("service") || "";
+const initialLocation = searchParams.get("location") || "";
+
+//provider data state
+const [providers, setProviders] = useState([]);
+
+const [loading, setLoading] = useState(true);
+
+const [error, setError] = useState("");
+
+useEffect(() => {
+
+  const controller = new AbortController();
+
+  const fetchProviders = async () => {
+
+    try {
+
+      setLoading(true);
+      setError("");
+
+      const response = await fetch("/data/providers.json", {
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `HTTP Error: ${response.status}`
+        );
+      }
+
+      const data = await response.json();
+
+  
+
+      if (!Array.isArray(data)) {
+        throw new Error("Provider data must be a JSON array.");
+      }
+
+      setProviders(data);
+
+    } catch (err) {
+
+      if (err.name !== "AbortError") {
+        setError(err.message);
+      }
+
+    } finally {
+
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
+
+    }
+
+  };
+
+  fetchProviders();
+
+  return () => controller.abort();
+
+}, []);
+
   // Search state
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialService);
+
+  const [locationSearch, setLocationSearch] = useState(initialLocation);
+  
 
   // Filter states
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -118,57 +120,61 @@ function ServiceProviders() {
   // Sorting state
   const [sortBy, setSortBy] = useState("rating");
 
-  // Filter providers
-  let filteredProviders = providers.filter((provider) => {
+  const filteredProviders = useMemo(() => {
+    const searchTerm = search.toLowerCase().trim();
+    const locationTerm = locationSearch.toLowerCase().trim();
 
-    const searchMatch =
-      provider.name.toLowerCase().includes(search.toLowerCase()) ||
-      provider.category.toLowerCase().includes(search.toLowerCase()) ||
-      provider.location.toLowerCase().includes(search.toLowerCase());
+    const results = providers.filter((provider) => {
+      const searchableText = [
+        provider.name,
+        provider.category,
+        provider.location,
+        provider.county,
+      ]
+        .filter((value) => typeof value === "string")
+        .join(" ")
+        .toLowerCase();
 
-    const categoryMatch =
-      !selectedCategory ||
-      provider.category === selectedCategory;
+      return (
+  searchableText.includes(searchTerm) &&
 
-    const countyMatch =
-      !selectedCounty ||
-      provider.location.toLowerCase().includes(selectedCounty.toLowerCase());
+  (
+    !locationTerm ||
+    provider.county?.toLowerCase().includes(locationTerm) ||
+    provider.location?.toLowerCase().includes(locationTerm)
+  ) &&
 
-    const mobileMatch =
-      !mobileOnly || provider.mobile;
+  (!selectedCategory ||
+    provider.category === selectedCategory) &&
 
-    const verifiedMatch =
-      !verifiedOnly || provider.verified;
+  (!selectedCounty ||
+    provider.county === selectedCounty) &&
 
-    const ratingMatch =
-      provider.rating >= Number(minRating);
+  (!mobileOnly || provider.mobileService) &&
 
-    return (
-      searchMatch &&
-      categoryMatch &&
-      countyMatch &&
-      mobileMatch &&
-      verifiedMatch &&
-      ratingMatch
-    );
-  });
+  (!verifiedOnly || provider.verified) &&
 
-  // Sort providers
-  filteredProviders.sort((a, b) => {
-    if (sortBy === "rating") {
-      return b.rating - a.rating;
-    }
+  Number(provider.rating) >= Number(minRating)
+);
+    });
 
-    if (sortBy === "price") {
-      return a.price - b.price;
-    }
-
-    if (sortBy === "name") {
-      return a.name.localeCompare(b.name);
-    }
-
-    return 0;
-  });
+    return results.sort((a, b) => {
+      if (sortBy === "rating") return b.rating - a.rating;
+      if (sortBy === "price") return a.price - b.price;
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      return 0;
+    });
+  }, [
+    providers,
+    search,
+    locationSearch,
+    selectedCategory,
+    selectedCounty,
+    mobileOnly,
+    verifiedOnly,
+    minRating,
+    sortBy,
+  ]);
 
   return (
     <>
@@ -184,14 +190,26 @@ function ServiceProviders() {
 
           <div className="provider-search">
 
-            <input
-              type="text"
-              placeholder="search a service, business or person"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+  <input
+    type="text"
+    name="serviceSearch"
+    placeholder="Search a service, business or person"
+    value={search}
+    onChange={(e) => setSearch(e.target.value)}
+  />
 
-          </div>
+  <br />
+  <br />
+
+  <input
+    type="text"
+    name="locationSearch"
+    placeholder="Enter county or town"
+    value={locationSearch}
+    onChange={(e) => setLocationSearch(e.target.value)}
+  />
+
+</div>
 
           <div className="county-list">
 
@@ -301,6 +319,7 @@ function ServiceProviders() {
               className="clear-filters"
               onClick={() => {
                 setSelectedCategory("");
+                setLocationSearch("");
                 setSelectedCounty("");
                 setMobileOnly(false);
                 setVerifiedOnly(false);
@@ -328,78 +347,19 @@ function ServiceProviders() {
             </div>
 
             <div className="provider-grid">
-
-              {filteredProviders.length > 0 ? (
-
+              {loading ? (
+                <p>Loading service providers...</p>
+              ) : error ? (
+                <p className="error" role="alert">{error}</p>
+              ) : filteredProviders.length > 0 ? (
                 filteredProviders.map((provider) => (
-
-                  <div className="provider-card" key={provider.id}>
-
-                    <img
-                      src={provider.image}
-                      alt={provider.name}
-                      className="provider-image"
-                    />
-
-                    <div className="provider-card-content">
-
-                      <h3>{provider.name}</h3>
-
-                      <p>
-                        {provider.description}, from Ksh {provider.price}
-                      </p>
-
-                      <p className="provider-rating">
-                        ★ {provider.rating} ({provider.reviews})
-                        {" · "}
-                        {provider.open ? "Open now" : "Closed"}
-                      </p>
-
-                      <p>{provider.location}</p>
-
-                      <div className="provider-status">
-                        {provider.mobile && (
-                          <span>Mobile service</span>
-                        )}
-
-                        {provider.verified && (
-                          <span className="verified-badge">
-                            Verified
-                          </span>
-                        )}
-                      </div>
-
-                      <Link
-                        to={`/providers/${provider.id}`}
-                        className="view-profile-btn"
-                      >
-                        View Profile
-                      </Link>
-
-                      <a
-                        href={`tel:${provider.phone}`}
-                        className="call-provider-btn"
-                      >
-                        Call: {provider.phone}
-                      </a>
-
-                    </div>
-
-                  </div>
-
+                  <ProviderCard key={provider.id} provider={provider} />
                 ))
-
               ) : (
-
-                <div className="no-results">
-                  <h3>No providers found</h3>
-                  <p>
-                    Try changing your search or filters.
-                  </p>
-                </div>
-
+                <p className="no-results">
+                  No matching service providers found.
+                </p>
               )}
-
             </div>
 
           </div>

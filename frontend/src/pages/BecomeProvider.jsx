@@ -23,7 +23,7 @@ function BecomeProvider() {
 
           <div className="row justify-content-center align-items-center g-5">
 
-            <div className="col-lg-5 col-md-8">
+            <div className="col-lg-5 col-md-9">
               <ProviderForm />
             </div>
 

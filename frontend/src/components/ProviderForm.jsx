@@ -41,7 +41,7 @@ function ProviderForm() {
   return (
     <div className="provider-form-card">
 
-      <h3 className="fw-bold mb-4">
+      <h3 className="fw-bold mb-5">
         Tell Us About Your Business
       </h3>
 
@@ -151,6 +151,27 @@ function ProviderForm() {
             required
           />
         </div>
+
+        <div className="form-group mb-3">
+
+  <label htmlFor="businessImage">
+    Business Profile Image:
+  </label>
+
+  <input
+    type="file"
+    id="businessImage"
+    name="businessImage"
+    className="form-control"
+    accept="image/jpeg,image/png,image/webp"
+    required
+  />
+
+  <small className="text-muted">
+    Upload a business logo or service photograph.
+  </small>
+
+</div>
 
         <div className="mb-3">
           <label className="form-label fw-bold">
