@@ -37,6 +37,15 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Third-party applications
+    'rest_framework',
+    # KenyaConnect applications
+    'accounts',
+    'providers',
+    'reviews',
+    'services',
+    'subscriptions',
+    'myapp',
 ]
 
 MIDDLEWARE = [

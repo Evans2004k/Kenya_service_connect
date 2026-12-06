@@ -1,0 +1,456 @@
+
+/* =================================
+   GENERAL PAGE STYLING
+================================= */
+
+.providers-page {
+  background-color: #fbf0df;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: #000;
+}
+
+.providers-page * {
+  box-sizing: border-box;
+}
+
+
+/* =================================
+   HERO SECTION
+================================= */
+
+.providers-hero {
+  background-color: #000;
+  color: #fff;
+  text-align: center;
+  padding: 65px 20px 40px;
+  margin: 0 10px;
+}
+
+.providers-hero h1 {
+  font-size: 42px;
+  font-weight: 700;
+  margin-bottom: 28px;
+}
+
+.provider-search {
+  max-width: 810px;
+  margin: 0 auto 38px;
+}
+
+.provider-search input {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 13px;
+  font-size: 17px;
+  outline: none;
+}
+
+
+/* =================================
+   COUNTY BUTTONS
+================================= */
+
+.county-list {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 25px;
+}
+
+.county-btn {
+  background: transparent;
+  border: 2px solid #999;
+  border-radius: 30px;
+  color: #fff;
+  padding: 8px 25px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.county-btn:hover,
+.county-btn.active {
+  background: #ffad28;
+  border-color: #ffad28;
+  color: #000;
+}
+
+
+/* =================================
+   DIRECTORY LAYOUT
+================================= */
+
+.provider-directory {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 35px;
+  padding: 12px 23px 50px;
+  align-items: start;
+}
+
+
+/* =================================
+   SIDEBAR
+================================= */
+
+.provider-sidebar {
+  background: #fff;
+  padding: 35px 27px;
+  border-radius: 28px;
+}
+
+.provider-sidebar h2 {
+  font-size: 22px;
+  margin: 15px 0 25px;
+}
+
+.category-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 35px;
+}
+
+.category-btn {
+  background: #f6edda;
+  border: 2px solid #aaa;
+  border-radius: 25px;
+  color: #777;
+  padding: 3px 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.category-btn:hover,
+.category-btn.active {
+  background: #ffad28;
+  color: #000;
+  border-color: #ffad28;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 13px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.filter-option input {
+  width: 17px;
+  height: 17px;
+  accent-color: #ffad28;
+}
+
+.filter-label {
+  display: block;
+  margin: 25px 0 12px;
+  font-size: 17px;
+}
+
+.provider-sidebar select {
+  width: 100%;
+  padding: 11px;
+  border-radius: 25px;
+  border: 1px solid #999;
+  background: #f6edda;
+  font-size: 15px;
+}
+
+.clear-filters {
+  margin-top: 25px;
+  padding: 10px 18px;
+  background: #000;
+  color: #fff;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+
+/* =================================
+   PROVIDER RESULTS
+================================= */
+
+.provider-results {
+  min-width: 0;
+}
+
+.results-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0 25px;
+}
+
+.results-heading h2 {
+  font-size: 23px;
+}
+
+.results-heading p {
+  color: #555;
+}
+
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 45px 25px;
+}
+
+
+/* =================================
+   PROVIDER CARD
+================================= */
+
+.provider-card {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  padding: 25px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.provider-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 18px rgba(0,0,0,0.13);
+}
+
+.provider-image {
+  width: 100%;
+  height: 260px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-bottom: 25px;
+}
+
+.provider-card-content h3 {
+  font-size: 22px;
+  margin-bottom: 22px;
+}
+
+.provider-card-content p {
+  font-size: 17px;
+  margin-bottom: 17px;
+  line-height: 1.5;
+}
+
+.provider-rating {
+  font-weight: 500;
+}
+
+.provider-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.provider-status span {
+  font-size: 13px;
+  background: #e8f3e8;
+  padding: 5px 9px;
+  border-radius: 15px;
+}
+
+.provider-status .verified-badge {
+  background: #d5f0dc;
+  color: #166534;
+  font-weight: bold;
+}
+
+
+/* =================================
+   CARD BUTTONS
+================================= */
+
+.view-profile-btn,
+.call-provider-btn {
+  display: block;
+  width: fit-content;
+  min-width: 180px;
+  text-align: center;
+  padding: 13px 20px;
+  border-radius: 12px;
+  font-weight: bold;
+  text-decoration: none;
+  margin-bottom: 5px;
+  transition: 0.2s;
+}
+
+.view-profile-btn {
+  background: #000;
+  color: #fff;
+  border: 2px solid #888;
+}
+
+.view-profile-btn:hover {
+  background: #333;
+  color: #fff;
+}
+
+.call-provider-btn {
+  background: #287a36;
+  color: #fff;
+  border: 2px solid #888;
+}
+
+.call-provider-btn:hover {
+  background: #155724;
+  color: #fff;
+}
+
+
+/* =================================
+   NO RESULTS
+================================= */
+
+.no-results {
+  background: #fff;
+  padding: 35px;
+  border-radius: 12px;
+  text-align: center;
+  grid-column: 1 / -1;
+}
+
+
+/* =================================
+   BECOME A PROVIDER CTA
+================================= */
+
+.provider-cta {
+  background: #ffa344;
+  margin: 30px 60px 50px;
+  padding: 35px 28px;
+  border-radius: 13px;
+}
+
+.provider-cta h2 {
+  font-size: 30px;
+  margin-bottom: 20px;
+}
+
+.provider-cta p {
+  font-size: 20px;
+  margin-bottom: 25px;
+}
+
+.cta-provider-btn {
+  display: inline-block;
+  background: #000;
+  color: #fff;
+  padding: 15px 22px;
+  border-radius: 30px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.cta-provider-btn:hover {
+  background: #333;
+  color: #ffad28;
+}
+
+
+/* =================================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 1100px) {
+
+  .provider-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .provider-directory {
+    grid-template-columns: 260px 1fr;
+    gap: 20px;
+  }
+
+}
+
+@media (max-width: 768px) {
+
+  .providers-hero {
+    padding: 45px 15px;
+  }
+
+  .providers-hero h1 {
+    font-size: 30px;
+  }
+
+  .county-list {
+    gap: 12px;
+  }
+
+  .county-btn {
+    padding: 7px 16px;
+  }
+
+  .provider-directory {
+    grid-template-columns: 1fr;
+    padding: 15px;
+  }
+
+  .provider-sidebar {
+    width: 100%;
+  }
+
+  .category-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .provider-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .provider-image {
+    height: 240px;
+  }
+
+  .provider-cta {
+    margin: 20px 15px 35px;
+    padding: 25px 20px;
+  }
+
+  .provider-cta h2 {
+    font-size: 25px;
+  }
+
+  .provider-cta p {
+    font-size: 17px;
+  }
+
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+
+  .provider-image {
+    height: 220px;
+  }
+
+}
+
+
+.providers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 900px) {
+  .providers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .providers-grid {
+    grid-template-columns: 1fr;
+  }
+}

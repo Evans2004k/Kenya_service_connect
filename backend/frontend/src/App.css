@@ -1,0 +1,156 @@
+
+/* GENERAL STYLING */
+
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f8f0e3;
+  color: #171717;
+  margin: 0;
+}
+
+section {
+  scroll-margin-top: 80px;
+}
+
+.btn-warning {
+  background-color: #ffd447;
+  border-color: #ffd447;
+}
+
+/* HERO SECTION */
+
+.hero-section {
+  background-color: #ef3030;
+  color: white;
+  padding: 110px 20px;
+}
+
+.hero-section h1 {
+  max-width: 950px;
+  margin: auto;
+}
+
+.hero-section p {
+  max-width: 750px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.hero-search {
+  max-width: 950px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* CATEGORY SECTION */
+
+.category-card {
+  background-color: white;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+  transition: 0.3s ease;
+}
+
+.category-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.category-icon {
+  font-size: 40px;
+  color: #d99b00;
+}
+
+/* PROVIDER SECTION */
+
+.provider-image {
+  height: 200px;
+  object-fit: cover;
+}
+
+.card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* HOW IT WORKS */
+
+.how-section {
+  background-color: #171111;
+  color: white;
+}
+
+.how-card {
+  background-color: #f8f0e3;
+  color: #171717;
+  border-radius: 12px;
+  transition: 0.3s;
+}
+
+.how-card:hover {
+  transform: translateY(-5px);
+}
+
+.step-number {
+  font-size: 28px;
+  font-weight: bold;
+  color: #d99b00;
+}
+
+.how-icon {
+  font-size: 45px;
+  color: #d99b00;
+}
+
+/* PROVIDER CTA */
+
+.provider-cta {
+  background-color: #ffa344;
+  margin: 35px auto;
+  width: 94%;
+  border-radius: 15px;
+}
+
+/* BENEFITS */
+
+.benefit-card {
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.benefit-icon {
+  font-size: 42px;
+  color: #d99b00;
+}
+
+/* FOOTER */
+
+.footer-link {
+  color: white;
+  text-decoration: none;
+  display: inline-block;
+  margin-bottom: 10px;
+}
+
+.footer-link:hover {
+  color: #ffd447;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+
+  .hero-section {
+    padding: 70px 15px;
+  }
+
+  .hero-section h1 {
+    font-size: 2.2rem;
+  }
+
+  .provider-cta {
+    width: 100%;
+  }
+
+}
