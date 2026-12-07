@@ -1,79 +1,74 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 function ProviderSection() {
-
-  // 1. Store providers and request status
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
-  // 2. Fetch providers from the JSON file
+  // Fetch registered providers from Django
   useEffect(() => {
     const controller = new AbortController();
 
     const fetchProviders = async () => {
-
       try {
-
         setLoading(true);
-        setError('');
+        setError("");
 
-        // Send request to the JSON file
-        const response = await fetch('/data/providers.json', {
-          signal: controller.signal,
-        });
+        const response = await fetch(
+          "http://127.0.0.1:8000/api/provider/list/",
+          {
+            signal: controller.signal,
+          }
+        );
 
-        // Check whether the request was successful
         if (!response.ok) {
-          throw new Error('Failed to retrieve providers.');
+          throw new Error("Failed to retrieve service providers.");
         }
 
-        // Convert response into JavaScript data
         const data = await response.json();
 
         if (!Array.isArray(data)) {
-          throw new Error('Provider data must be a JSON array.');
+          throw new Error("Invalid provider data received.");
         }
 
-        // Store retrieved providers
-        setProviders(data);
+        // Sort providers by registration date (newest first)
+        const sortedProviders = [...data].sort(
+          (a, b) =>
+            new Date(b.created_at) - new Date(a.created_at)
+        );
+
+        setProviders(sortedProviders);
 
       } catch (err) {
-
-        if (err.name !== 'AbortError') {
+        if (err.name !== "AbortError") {
           setError(err.message);
         }
-
       } finally {
-
-        // Stop loading regardless of success or failure
         if (!controller.signal.aborted) {
           setLoading(false);
         }
-
       }
     };
 
     fetchProviders();
 
     return () => controller.abort();
-
   }, []);
 
-  // 3. Display loading message
+  // Loading state
   if (loading) {
     return (
       <section className="py-5 bg-light" id="providers">
         <div className="container text-center">
-          <p>Loading service providers...</p>
+          <p>Loading featured service providers...</p>
         </div>
       </section>
     );
   }
 
-  // 4. Display error message
+  // Error state
   if (error) {
     return (
       <section className="py-5 bg-light" id="providers">
@@ -84,22 +79,33 @@ function ProviderSection() {
     );
   }
 
-  // 5. Display message if no providers exist
+  // Empty state
   if (providers.length === 0) {
     return (
       <section className="py-5 bg-light" id="providers">
         <div className="container text-center">
-          <p>No service providers available.</p>
+          <h2>Featured Service Providers</h2>
+          <p>No service providers available yet.</p>
+
+          <Link
+            to="/service-providers"
+            className="btn btn-outline-dark"
+          >
+            Explore Providers
+          </Link>
         </div>
       </section>
     );
   }
 
-  // 6. Render dynamic provider cards
+  // Display a maximum of four providers
+  const featuredProviders = providers.slice(0, 4);
+
   return (
     <section className="py-5 bg-light" id="providers">
       <div className="container">
 
+        {/* Section heading */}
         <div className="d-flex justify-content-between align-items-center mb-4">
           <div>
             <h2 className="fw-bold">
@@ -112,99 +118,110 @@ function ProviderSection() {
           </div>
 
           <Link
-           to="/service-providers"
-           className="btn btn-outline-dark"
-           >
+            to="/service-providers"
+            className="btn btn-outline-dark"
+          >
             View All
           </Link>
         </div>
 
+        {/* Provider cards */}
         <div className="row g-4">
 
-          {providers.map((provider) => (
+          {featuredProviders.map((provider) => {
 
-            <div
-              className="col-md-6 col-lg-3"
-              key={provider.id}
-            >
+            const location = [
+              provider.location,
+              provider.town,
+              provider.county,
+            ]
+              .filter(Boolean)
+              .join(", ");
 
-              <div className="card h-100 shadow-sm">
+            return (
+              <div
+                className="col-md-6 col-lg-3"
+                key={provider.id}
+              >
 
-                <img
-                  src={provider.image}
-                  className="card-img-top provider-image"
-                  alt={provider.name}
-                />
+                <div className="card h-100 shadow-sm">
 
-                <div className="card-body">
+                  {/* Provider image */}
+                  <img
+                    src={
+                      provider.business_image ||
+                      "/images/placeholder.jpg"
+                    }
+                    className="card-img-top provider-image"
+                    alt={provider.business_name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src =
+                        "/images/placeholder.jpg";
+                    }}
+                  />
 
-                  <div className="d-flex justify-content-between align-items-start">
+                  <div className="card-body">
+
+                    {/* Business name */}
                     <h5 className="card-title fw-bold">
-                      {provider.name}
+                      {provider.business_name}
                     </h5>
 
-                    {provider.verified && (
-                      <span className="badge bg-success">
-                        Verified
+                    {/* Business category */}
+                    <p className="text-muted mb-2">
+                      {provider.category}
+                    </p>
+
+                    {/* Business description */}
+                    <p>
+                      {provider.description}
+                    </p>
+
+                    {/* Business location */}
+                    <p className="text-muted">
+                      <i className="bi bi-geo-alt"></i>
+                      {" "}{location || "Location not specified"}
+                    </p>
+
+                    {/* Mobile service status */}
+                    {provider.mobile_service && (
+                      <span className="badge bg-success mb-3">
+                        Mobile Service Available
                       </span>
                     )}
-                  </div>
 
-                  <p className="text-muted mb-2">
-                    {provider.category}
-                  </p>
+                    {/* Contact information */}
+                    <p className="small text-muted">
+                      Contact: {provider.phone}
+                    </p>
 
-                  <p className="fw-bold">
-                    From KSh {Number(provider.price).toLocaleString()}
-                  </p>
+                    {/* Provider actions */}
+                    <div className="d-grid gap-2">
 
-                  <p>
-                    <i className="bi bi-star-fill text-warning"></i>
-                    {' '}{provider.rating} ({provider.reviews} reviews)
-                  </p>
+                      <Link
+                        to={`/providers/${provider.id}`}
+                        className="btn btn-dark"
+                      >
+                        View Profile
+                      </Link>
 
-                  <p className="text-muted">
-                    <i className="bi bi-geo-alt"></i>
-                    {' '}{provider.location}
-                  </p>
+                      <a
+                        href={`tel:${provider.phone}`}
+                        className="btn btn-success"
+                      >
+                        <i className="bi bi-telephone"></i>
+                        {" "}Call Provider
+                      </a>
 
-                  {provider.mobileService && (
-                    <span className="badge bg-success mb-3">
-                      Mobile Service Available
-                    </span>
-                  )}
-
-                  {!provider.available && (
-                    <span className="badge bg-secondary mb-3">
-                      Currently Unavailable
-                    </span>
-                  )}
-
-                  <div className="d-grid gap-2">
-
-                    <Link
-                      to={`/providers/${provider.id}`}
-                      className="btn btn-dark"
-                    >
-                      View Profile
-                    </Link>
-
-                    <a
-                      href={`tel:${provider.phone}`}
-                      className="btn btn-success"
-                    >
-                      <i className="bi bi-telephone"></i>
-                      {' '}Call Provider
-                    </a>
+                    </div>
 
                   </div>
-
                 </div>
+
               </div>
-
-            </div>
-
-          ))}
+            );
+          })}
 
         </div>
       </div>

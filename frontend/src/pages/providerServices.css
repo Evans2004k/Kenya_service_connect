@@ -1,0 +1,263 @@
+
+.services-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.services-heading h2 {
+  margin-bottom: 8px;
+}
+
+.services-heading p {
+  color: #666;
+}
+
+.service-add-btn,
+.services-empty button {
+  background: #212529;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.service-add-btn:hover,
+.services-empty button:hover {
+  background: #008f63;
+}
+
+.service-form-panel {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  margin-bottom: 25px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+}
+
+.service-form-panel h3 {
+  margin-bottom: 20px;
+}
+
+.service-form-group {
+  margin-bottom: 18px;
+}
+
+.service-form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.service-form-group input,
+.service-form-group textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.service-form-group textarea {
+  resize: vertical;
+}
+
+.service-form-group small {
+  display: block;
+  color: #777;
+  margin-top: 6px;
+}
+
+.service-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.service-checkbox input {
+  width: 17px;
+  height: 17px;
+}
+
+.service-form-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.service-save-btn,
+.service-cancel-btn {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.service-save-btn {
+  background: #008f63;
+  color: white;
+}
+
+.service-cancel-btn {
+  background: #6c757d;
+  color: white;
+}
+
+.service-save-btn:disabled,
+.service-cancel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.services-summary {
+  background: white;
+  padding: 18px;
+  border-radius: 8px;
+  margin-bottom: 22px;
+}
+
+.services-summary strong {
+  font-size: 24px;
+  color: #d5a62b;
+}
+
+.services-empty {
+  background: white;
+  padding: 45px 20px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.services-empty p {
+  color: #777;
+  margin: 12px 0 20px;
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 22px;
+}
+
+.provider-service-card {
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.provider-service-image {
+  width: 100%;
+  height: 190px;
+  object-fit: cover;
+}
+
+.service-image-placeholder {
+  height: 190px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #e9ecef;
+  color: #777;
+}
+
+.provider-service-details {
+  padding: 18px;
+}
+
+.service-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.service-card-heading h3 {
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.service-status {
+  font-size: 11px;
+  padding: 5px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.service-status.active {
+  background: #d1e7dd;
+  color: #0f5132;
+}
+
+.service-status.inactive {
+  background: #f8d7da;
+  color: #842029;
+}
+
+.provider-service-details > p {
+  color: #666;
+  min-height: 45px;
+  margin-bottom: 15px;
+}
+
+.provider-service-details h4 {
+  color: #d5a62b;
+  margin-bottom: 17px;
+}
+
+.service-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.service-card-actions button {
+  border: none;
+  padding: 8px 11px;
+  border-radius: 5px;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.service-edit-btn {
+  background: #212529;
+}
+
+.service-status-btn {
+  background: #0d6efd;
+}
+
+.service-delete-btn {
+  background: #dc3545;
+}
+
+.service-alert {
+  padding: 13px 16px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+}
+
+.service-error {
+  background: #f8d7da;
+  color: #842029;
+}
+
+.service-success {
+  background: #d1e7dd;
+  color: #0f5132;
+}
+
+@media (max-width: 650px) {
+  .services-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .service-form-actions {
+    flex-direction: column;
+  }
+}

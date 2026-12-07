@@ -8,6 +8,8 @@ import Footer from "../components/Footer";
 
 import "../styles/ServiceProviders.css";
 
+const API_URL = "http://127.0.0.1:8000/api/provider/list/";
+
 const categories = [
   "Plumbing",
   "Electrical",
@@ -32,138 +34,178 @@ const counties = [
   "Nakuru",
   "Homabay",
   "Meru",
+  "Kirinyaga",
   "Eldoret",
 ];
 
 function ServiceProviders() {
 
-// Read search parameters from the URL
-const [searchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
-// Read search information from the URL
-const initialService = searchParams.get("service") || "";
-const initialLocation = searchParams.get("location") || "";
+  // Read search information from the URL
+  const initialService = searchParams.get("service") || "";
+  const initialLocation = searchParams.get("location") || "";
+  const initialCategory = searchParams.get("category") || "";
 
-//provider data state
-const [providers, setProviders] = useState([]);
+  // Provider data
+  const [providers, setProviders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-const [loading, setLoading] = useState(true);
+  // Fetch providers from Django
+  useEffect(() => {
 
-const [error, setError] = useState("");
+    const controller = new AbortController();
 
-useEffect(() => {
+    const fetchProviders = async () => {
 
-  const controller = new AbortController();
+      try {
 
-  const fetchProviders = async () => {
+        setLoading(true);
+        setError("");
 
-    try {
+        const response = await fetch(API_URL, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+          },
+          signal: controller.signal,
+        });
 
-      setLoading(true);
-      setError("");
+        if (!response.ok) {
+          throw new Error(
+            `Unable to load providers. HTTP Error: ${response.status}`
+          );
+        }
 
-      const response = await fetch("/data/providers.json", {
-        signal: controller.signal
-      });
+        const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(
-          `HTTP Error: ${response.status}`
-        );
+        if (!Array.isArray(data)) {
+          throw new Error("The provider API did not return a valid list.");
+        }
+
+        // Convert Django field names into React field names
+        const formattedProviders = data.map((business) => ({
+          id: business.id,
+          name: business.business_name,
+          category: business.category,
+          description: business.description,
+          phone: business.phone,
+
+          county: business.county,
+          town: business.town,
+
+          location: [
+            business.location,
+            business.town,
+            business.county,
+          ]
+            .filter(Boolean)
+            .filter((value, index, array) =>
+              array.indexOf(value) === index
+            )
+            .join(", "),
+
+          image: business.business_image,
+          mobileService: business.mobile_service,
+
+          // These fields are not yet provided by the backend
+          price: null,
+          rating: null,
+          reviews: null,
+          verified: false,
+        }));
+
+        setProviders(formattedProviders);
+
+      } catch (err) {
+
+        if (err.name !== "AbortError") {
+          console.error("Provider loading error:", err);
+          setError(err.message);
+        }
+
+      } finally {
+
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+
       }
 
-      const data = await response.json();
+    };
 
-  
+    fetchProviders();
 
-      if (!Array.isArray(data)) {
-        throw new Error("Provider data must be a JSON array.");
-      }
+    return () => controller.abort();
 
-      setProviders(data);
-
-    } catch (err) {
-
-      if (err.name !== "AbortError") {
-        setError(err.message);
-      }
-
-    } finally {
-
-      if (!controller.signal.aborted) {
-        setLoading(false);
-      }
-
-    }
-
-  };
-
-  fetchProviders();
-
-  return () => controller.abort();
-
-}, []);
+  }, []);
 
   // Search state
   const [search, setSearch] = useState(initialService);
-
   const [locationSearch, setLocationSearch] = useState(initialLocation);
-  
 
   // Filter states
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedCounty, setSelectedCounty] = useState("");
   const [mobileOnly, setMobileOnly] = useState(false);
-  const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [minRating, setMinRating] = useState("0");
 
   // Sorting state
-  const [sortBy, setSortBy] = useState("rating");
+  const [sortBy, setSortBy] = useState("name");
 
+  // Filter and sort providers
   const filteredProviders = useMemo(() => {
+
     const searchTerm = search.toLowerCase().trim();
     const locationTerm = locationSearch.toLowerCase().trim();
 
     const results = providers.filter((provider) => {
+
       const searchableText = [
         provider.name,
         provider.category,
+        provider.description,
         provider.location,
         provider.county,
+        provider.town,
       ]
         .filter((value) => typeof value === "string")
         .join(" ")
         .toLowerCase();
 
       return (
-  searchableText.includes(searchTerm) &&
 
-  (
-    !locationTerm ||
-    provider.county?.toLowerCase().includes(locationTerm) ||
-    provider.location?.toLowerCase().includes(locationTerm)
-  ) &&
+        searchableText.includes(searchTerm) &&
 
-  (!selectedCategory ||
-    provider.category === selectedCategory) &&
+        (
+          !locationTerm ||
+          provider.county?.toLowerCase().includes(locationTerm) ||
+          provider.town?.toLowerCase().includes(locationTerm) ||
+          provider.location?.toLowerCase().includes(locationTerm)
+        ) &&
 
-  (!selectedCounty ||
-    provider.county === selectedCounty) &&
+        (!selectedCategory ||
+          provider.category === selectedCategory) &&
 
-  (!mobileOnly || provider.mobileService) &&
+        (!selectedCounty ||
+          provider.county === selectedCounty) &&
 
-  (!verifiedOnly || provider.verified) &&
+        (!mobileOnly || provider.mobileService)
 
-  Number(provider.rating) >= Number(minRating)
-);
+      );
+
     });
 
     return results.sort((a, b) => {
-      if (sortBy === "rating") return b.rating - a.rating;
-      if (sortBy === "price") return a.price - b.price;
-      if (sortBy === "name") return a.name.localeCompare(b.name);
+
+      if (sortBy === "name") {
+        return a.name.localeCompare(b.name);
+      }
+
       return 0;
+
     });
+
   }, [
     providers,
     search,
@@ -171,8 +213,6 @@ useEffect(() => {
     selectedCategory,
     selectedCounty,
     mobileOnly,
-    verifiedOnly,
-    minRating,
     sortBy,
   ]);
 
@@ -190,26 +230,26 @@ useEffect(() => {
 
           <div className="provider-search">
 
-  <input
-    type="text"
-    name="serviceSearch"
-    placeholder="Search a service, business or person"
-    value={search}
-    onChange={(e) => setSearch(e.target.value)}
-  />
+            <input
+              type="text"
+              name="serviceSearch"
+              placeholder="Search a service, business or person"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
 
-  <br />
-  <br />
+            <br />
+            <br />
 
-  <input
-    type="text"
-    name="locationSearch"
-    placeholder="Enter county or town"
-    value={locationSearch}
-    onChange={(e) => setLocationSearch(e.target.value)}
-  />
+            <input
+              type="text"
+              name="locationSearch"
+              placeholder="Enter county or town"
+              value={locationSearch}
+              onChange={(e) => setLocationSearch(e.target.value)}
+            />
 
-</div>
+          </div>
 
           <div className="county-list">
 
@@ -234,7 +274,6 @@ useEffect(() => {
           </div>
 
         </section>
-
 
         {/* DIRECTORY SECTION */}
 
@@ -271,36 +310,16 @@ useEffect(() => {
             <h2>FILTERS</h2>
 
             <label className="filter-option">
+
               <input
                 type="checkbox"
                 checked={mobileOnly}
                 onChange={(e) => setMobileOnly(e.target.checked)}
               />
+
               Mobile / on-site services
-            </label>
 
-            <label className="filter-option">
-              <input
-                type="checkbox"
-                checked={verifiedOnly}
-                onChange={(e) => setVerifiedOnly(e.target.checked)}
-              />
-              Verified only
             </label>
-
-            <label className="filter-label">
-              Minimum rating
-            </label>
-
-            <select
-              value={minRating}
-              onChange={(e) => setMinRating(e.target.value)}
-            >
-              <option value="0">Any</option>
-              <option value="3">3 stars and above</option>
-              <option value="4">4 stars and above</option>
-              <option value="4.5">4.5 stars and above</option>
-            </select>
 
             <label className="filter-label">
               Sort by
@@ -310,8 +329,6 @@ useEffect(() => {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
             >
-              <option value="rating">Highest rated</option>
-              <option value="price">Lowest price</option>
               <option value="name">Name A-Z</option>
             </select>
 
@@ -322,9 +339,7 @@ useEffect(() => {
                 setLocationSearch("");
                 setSelectedCounty("");
                 setMobileOnly(false);
-                setVerifiedOnly(false);
-                setMinRating("0");
-                setSortBy("rating");
+                setSortBy("name");
                 setSearch("");
               }}
             >
@@ -333,39 +348,54 @@ useEffect(() => {
 
           </aside>
 
-
           {/* PROVIDER CARDS */}
 
           <div className="provider-results">
 
             <div className="results-heading">
+
               <h2>Available service providers</h2>
 
               <p>
                 {filteredProviders.length} providers found
               </p>
+
             </div>
 
             <div className="provider-grid">
+
               {loading ? (
+
                 <p>Loading service providers...</p>
+
               ) : error ? (
-                <p className="error" role="alert">{error}</p>
+
+                <p className="error" role="alert">
+                  {error}
+                </p>
+
               ) : filteredProviders.length > 0 ? (
+
                 filteredProviders.map((provider) => (
-                  <ProviderCard key={provider.id} provider={provider} />
+                  <ProviderCard
+                    key={provider.id}
+                    provider={provider}
+                  />
                 ))
+
               ) : (
+
                 <p className="no-results">
                   No matching service providers found.
                 </p>
+
               )}
+
             </div>
 
           </div>
 
         </section>
-
 
         {/* BECOME A PROVIDER CTA */}
 
