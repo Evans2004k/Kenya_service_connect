@@ -175,7 +175,35 @@ function ProviderSection() {
 
                     {/* Business description */}
                     <p>
-                      {provider.description}
+                      {/* Customer ratings and reviews */}
+{provider.total_reviews > 0 ? (
+
+  <p className="mb-2">
+
+    <span style={{ color: "#f4b400" }}>
+      ★
+    </span>
+
+    {" "}
+
+    <strong>
+      {Number(provider.average_rating).toFixed(1)}
+    </strong>
+
+    {" "}
+
+    ({provider.total_reviews}{" "}
+    {provider.total_reviews === 1 ? "review" : "reviews"})
+
+  </p>
+
+) : (
+
+  <p className="text-muted small">
+    No reviews yet
+  </p>
+
+)}
                     </p>
 
                     {/* Business location */}

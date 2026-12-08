@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
+import { registerUser } from "../services/authService";
+
 import "../styles/Auth.css";
 
 function ConsumerRegister() {
@@ -18,6 +20,8 @@ function ConsumerRegister() {
   });
 
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -26,17 +30,97 @@ function ConsumerRegister() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
+    setMessage("");
+    setError("");
+
     if (formData.password !== formData.confirmPassword) {
-      setMessage("Passwords do not match.");
+      setError("Passwords do not match.");
       return;
     }
 
-    setMessage(
-      "Consumer registration form validated successfully. Backend integration will follow."
-    );
+    if (formData.password.length < 8) {
+      setError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    // Split full name into first name and last name
+    const nameParts = formData.fullName.trim().split(/\s+/);
+
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(" ");
+
+    if (!firstName) {
+      setError("Please enter your full name.");
+      return;
+    }
+
+    // Prepare data for Django
+    const userData = {
+      first_name: firstName,
+      last_name: lastName,
+      email: formData.email.trim().toLowerCase(),
+      phone: formData.phone.trim(),
+      password: formData.password,
+      role: "consumer"
+    };
+
+    try {
+      setLoading(true);
+
+      const response = await registerUser(userData);
+
+      setMessage(
+        `${response.message} Your assigned username is: ${response.user.username}. Please use this username and your password to log in.`
+       );
+      
+
+      // Clear the form after successful registration
+      setFormData({
+        fullName: "",
+        email: "",
+        phone: "",
+        password: "",
+        confirmPassword: ""
+      });
+
+    } catch (err) {
+
+      console.error("Consumer registration error:", err);
+
+      const responseData = err.response?.data;
+
+      if (responseData) {
+        if (typeof responseData === "string") {
+          setError(responseData);
+        } else if (responseData.detail) {
+          setError(responseData.detail);
+        } else {
+          const errorMessages = Object.entries(responseData)
+            .map(([field, messages]) => {
+              const details = Array.isArray(messages)
+                ? messages.join(" ")
+                : String(messages);
+
+              return `${field}: ${details}`;
+            });
+
+          setError(
+            errorMessages.join(" | ") ||
+            "Registration failed. Please check your details."
+          );
+        }
+      } else {
+        setError(
+          "Unable to connect to the server. Please check that Django is running."
+        );
+      }
+
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -132,17 +216,44 @@ function ConsumerRegister() {
               />
             </div>
 
-            <button type="submit" className="auth-btn">
-              Create Consumer Account
+            <button
+              type="submit"
+              className="auth-btn"
+              disabled={loading}
+            >
+              {loading
+                ? "Creating Account..."
+                : "Create Consumer Account"}
             </button>
 
           </form>
 
-          {message && (
-            <p className="auth-message" role="status">
-              {message}
+          {error && (
+            <p className="auth-message" role="alert">
+              {error}
             </p>
           )}
+
+          {message && (
+  <div
+    className="auth-message"
+    role="status"
+    style={{
+      backgroundColor: "#d1e7dd",
+      color: "#0f5132",
+      padding: "15px",
+      borderRadius: "6px",
+      marginTop: "15px"
+    }}
+  >
+    <strong>{message}</strong>
+
+    <p style={{ marginTop: "10px", marginBottom: "0" }}>
+      Your account is ready. You can now proceed to{" "}
+      <Link to="/login">Login here</Link>.
+    </p>
+  </div>
+)}
 
           <p className="auth-switch">
             Already registered?{" "}

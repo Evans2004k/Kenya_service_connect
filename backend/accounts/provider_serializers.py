@@ -178,3 +178,57 @@ class ProviderRegistrationSerializer(serializers.Serializer):
         )
 
         return user
+
+
+
+
+
+# ==========================================
+# ADMIN SERVICE PROVIDER SERIALIZER
+# ==========================================
+
+class AdminProviderSerializer(serializers.ModelSerializer):
+
+    provider_name = serializers.SerializerMethodField()
+    email = serializers.EmailField(source="user.email", read_only=True)
+    username = serializers.CharField(source="user.username", read_only=True)
+
+    class Meta:
+        model = BusinessProfile
+
+        fields = [
+            "id",
+            "business_name",
+            "provider_name",
+            "username",
+            "email",
+            "category",
+            "phone",
+            "county",
+            "town",
+            "location",
+            "description",
+            "mobile_service",
+            "business_image",
+            "average_rating",
+            "total_reviews",
+            "created_at",
+        ]
+
+    average_rating = serializers.SerializerMethodField()
+    total_reviews = serializers.SerializerMethodField()
+
+    def get_provider_name(self, obj):
+        return obj.user.get_full_name() or obj.user.username
+
+    def get_average_rating(self, obj):
+        result = obj.reviews.aggregate(
+            average=Avg("rating")
+        )
+
+        average = result["average"]
+
+        return round(average, 1) if average is not None else 0.0
+
+    def get_total_reviews(self, obj):
+        return obj.reviews.count()

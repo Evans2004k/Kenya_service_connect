@@ -48,7 +48,6 @@ INSTALLED_APPS = [
     'reviews',
     'services',
     'subscriptions',
-    'myapp',
 ]
 
 MIDDLEWARE = [

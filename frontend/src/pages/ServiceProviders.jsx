@@ -109,10 +109,10 @@ function ServiceProviders() {
           image: business.business_image,
           mobileService: business.mobile_service,
 
-          // These fields are not yet provided by the backend
+          // Customer reviews and ratings from Django
           price: null,
-          rating: null,
-          reviews: null,
+          rating: business.average_rating,
+          reviews: business.total_reviews,
           verified: false,
         }));
 

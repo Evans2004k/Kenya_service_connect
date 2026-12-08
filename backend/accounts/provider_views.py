@@ -13,6 +13,7 @@ from .provider_serializers import (
     BusinessProfileSerializer,
     ProviderRegistrationSerializer
 )
+from .provider_serializers import AdminProviderSerializer
 
 # ==========================================
 # PROVIDER REGISTRATION VIEW
@@ -268,3 +269,45 @@ class PublicProviderListView(APIView):
         )
 
         return Response(serializer.data)
+
+
+
+# ==========================================
+# ADMIN SERVICE PROVIDER MANAGEMENT VIEW
+# ==========================================
+
+class AdminProviderListView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        # Check administrator permissions
+        profile = getattr(request.user, "profile", None)
+
+        if not (
+            request.user.is_superuser
+            or (profile and profile.role == "admin")
+        ):
+            return Response(
+                {"error": "Administrator access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        businesses = BusinessProfile.objects.filter(
+            user__profile__role="provider"
+        ).select_related(
+            "user",
+            "user__profile"
+        ).order_by("-created_at")
+
+        serializer = AdminProviderSerializer(
+            businesses,
+            many=True,
+            context={"request": request}
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )

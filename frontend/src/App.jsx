@@ -17,10 +17,15 @@ import ConsumerRegister from './pages/ConsumerRegister';
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import ConsumerDashboard from "./pages/ConsumerDashboard";
+import ConsumerReviews from "./pages/ConsumerReviews";
+import ConsumerProfile from "./pages/ConsumerProfile";
 import ProviderDashboard from "./pages/ProviderDashboard";
 import ProviderBusiness from "./pages/ProviderBusiness";
 import ProviderServices from "./pages/ProviderServices";
+import ProviderReviews from "./pages/ProviderReviews";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
+import AdminProviders from "./pages/AdminProviders";
 
 import './App.css';
 
@@ -66,10 +71,38 @@ function App() {
        element={<ConsumerRegister />}
      />
 
-     <Route
-      path="/admin-dashboard"
-      element={<AdminDashboard />}
-    />
+     {/* ADMIN DASHBOARD */}
+
+<Route
+  path="/admin-dashboard"
+  element={
+    <ProtectedRoute allowedRoles={["admin"]}>
+      <AdminDashboard />
+    </ProtectedRoute>
+  }
+/>
+
+{/* ADMIN USER MANAGEMENT */}
+
+<Route
+  path="/admin-dashboard/users"
+  element={
+    <ProtectedRoute allowedRoles={["admin"]}>
+      <AdminUsers />
+    </ProtectedRoute>
+  }
+/>
+
+{/* ADMIN SERVICE PROVIDERS */}
+
+<Route
+  path="/admin-dashboard/providers"
+  element={
+    <ProtectedRoute allowedRoles={["admin"]}>
+      <AdminProviders />
+    </ProtectedRoute>
+  }
+/>
 
    <Route
      path="/provider-dashboard"
@@ -89,10 +122,36 @@ function App() {
   }
 />
 
+<Route
+  path="/provider-dashboard/reviews"
+  element={
+    <ProtectedRoute allowedRoles={["provider"]}>
+      <ProviderReviews />
+    </ProtectedRoute>
+  }
+/>
+
   <Route
     path="/consumer-dashboard"
     element={<ConsumerDashboard />}
   />
+  
+  <Route
+  path="/consumer-dashboard/reviews"
+  element={
+    <ProtectedRoute allowedRoles={["consumer"]}>
+      <ConsumerReviews />
+    </ProtectedRoute>
+  }
+ />
+ <Route
+  path="/consumer-dashboard/profile"
+  element={
+    <ProtectedRoute allowedRoles={["consumer"]}>
+      <ConsumerProfile />
+    </ProtectedRoute>
+  }
+ />
 
 
     </Routes>

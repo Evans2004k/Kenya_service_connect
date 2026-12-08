@@ -94,3 +94,38 @@ class BusinessReviewView(APIView):
             serializer.errors,
             status=status.HTTP_400_BAD_REQUEST
         )
+
+
+
+
+class ConsumerReviewsView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        # Allow only consumer accounts
+        user_profile = getattr(request.user, "profile", None)
+
+        if not user_profile or user_profile.role != "consumer":
+            return Response(
+                {
+                    "error": "Only consumers can view their submitted reviews."
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        # Retrieve reviews submitted by the logged-in consumer
+        reviews = Review.objects.filter(
+            customer=request.user
+        ).select_related(
+            "customer",
+            "provider"
+        ).order_by("-created_at")
+
+        serializer = ReviewSerializer(
+            reviews,
+            many=True
+        )
+
+        return Response(serializer.data)

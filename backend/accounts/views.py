@@ -14,10 +14,14 @@ from .serializers import LoginSerializer
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import generics
 
-from .models import UserProfile
+from .models import UserProfile, BusinessProfile
+from reviews.models import Review
 from .serializers import UserProfileSerializer
 
-from .serializers import RegisterSerializer
+from django.contrib.auth.models import User
+from .serializers import AdminUserSerializer
+
+from .serializers import RegisterSerializer, AdminUserSerializer
 
 
 class RegisterView(generics.CreateAPIView):
@@ -108,3 +112,109 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
         )
 
         return profile
+
+
+
+
+
+# Consumer Dashboard Statistics
+
+class ConsumerDashboardStatsView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        # Confirm that the logged-in user is a consumer
+        profile = getattr(request.user, 'profile', None)
+
+        if not profile or profile.role != 'consumer':
+            return Response(
+                {"error": "Consumer access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        # Count registered business profiles
+        available_providers = BusinessProfile.objects.count()
+
+        # Count reviews submitted by this consumer
+        my_reviews = Review.objects.filter(
+            customer=request.user
+        ).count()
+
+        return Response({
+            "available_providers": available_providers,
+            "saved_providers": None,
+            "my_reviews": my_reviews
+        }, status=status.HTTP_200_OK)
+
+
+
+
+
+# ADMIN: MANAGE REGISTERED USERS
+
+class AdminUsersView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        profile = getattr(request.user, 'profile', None)
+
+        # Allow only administrators and Django superusers
+        if not (
+            request.user.is_superuser
+            or (profile and profile.role == 'admin')
+        ):
+            return Response(
+                {"error": "Administrator access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        users = User.objects.all().order_by('-date_joined')
+
+        serializer = AdminUserSerializer(
+            users,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+
+
+# ADMIN USER MANAGEMENT API
+
+class AdminUserListView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        # Only administrators can access this endpoint
+        profile = getattr(request.user, 'profile', None)
+
+        if not (
+            request.user.is_superuser
+            or (profile and profile.role == 'admin')
+        ):
+            return Response(
+                {"error": "Administrator access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        users = User.objects.all().order_by('-date_joined')
+
+        serializer = AdminUserSerializer(
+            users,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
