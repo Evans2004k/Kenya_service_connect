@@ -4,7 +4,11 @@ from .views import (
     LoginView,
     UserProfileView,
     ConsumerDashboardStatsView,
-    AdminUserListView
+    AdminUserListView,
+    AdminProfileView,
+    AdminChangePasswordView,
+    AdminPlatformSettingsView,
+    AdminDashboardStatsView,
 )
 
 urlpatterns = [
@@ -22,5 +26,29 @@ urlpatterns = [
     'admin/users/',
     AdminUserListView.as_view(),
     name='admin-users'
-),
+   ),
+
+   path(
+    'admin/profile/',
+    AdminProfileView.as_view(),
+    name='admin-profile'
+   ),
+
+   path(
+    'admin/change-password/',
+    AdminChangePasswordView.as_view(),
+    name='admin-change-password'
+   ),
+
+   path(
+    'admin/platform-settings/',
+    AdminPlatformSettingsView.as_view(),
+    name='admin-platform-settings'
+   ),
+
+   path(
+    'admin/dashboard-stats/',
+    AdminDashboardStatsView.as_view(),
+    name='admin-dashboard-stats'
+   ),
 ]

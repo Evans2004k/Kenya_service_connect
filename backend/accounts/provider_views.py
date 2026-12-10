@@ -8,12 +8,13 @@ from rest_framework import status
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 
-from .models import BusinessProfile
+from .models import BusinessProfile, PlatformSettings
 from .provider_serializers import (
     BusinessProfileSerializer,
     ProviderRegistrationSerializer
 )
 from .provider_serializers import AdminProviderSerializer
+
 
 # ==========================================
 # PROVIDER REGISTRATION VIEW
@@ -32,6 +33,21 @@ class ProviderRegistrationView(APIView):
 
     @transaction.atomic
     def post(self, request):
+
+        # Retrieve platform registration settings.
+        settings, created = PlatformSettings.objects.get_or_create(
+            pk=1,
+            defaults={'platform_name': 'KenyaConnect'}
+        )
+
+        # Check whether provider registration is enabled.
+        if not settings.allow_provider_registration:
+            return Response(
+                {
+                    "error": "Service provider registration is currently disabled."
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
 
         serializer = ProviderRegistrationSerializer(
             data=request.data

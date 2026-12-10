@@ -2,7 +2,7 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.utils.text import slugify
-from .models import UserProfile
+from .models import UserProfile, PlatformSettings
 
 class RegisterSerializer(serializers.ModelSerializer):
 
@@ -253,3 +253,97 @@ class AdminUserSerializer(serializers.ModelSerializer):
             return profile.phone
 
         return ''
+
+
+
+# ADMIN PASSWORD CHANGE SERIALIZER
+
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+
+
+class AdminChangePasswordSerializer(serializers.Serializer):
+
+    current_password = serializers.CharField(
+        write_only=True,
+        style={'input_type': 'password'}
+    )
+
+    new_password = serializers.CharField(
+        write_only=True,
+        style={'input_type': 'password'}
+    )
+
+    confirm_password = serializers.CharField(
+        write_only=True,
+        style={'input_type': 'password'}
+    )
+
+    def validate_current_password(self, value):
+
+        user = self.context['request'].user
+
+        if not user.check_password(value):
+            raise serializers.ValidationError(
+                "Your current password is incorrect."
+            )
+
+        return value
+
+    def validate(self, attrs):
+
+        new_password = attrs['new_password']
+        confirm_password = attrs['confirm_password']
+
+        if new_password != confirm_password:
+            raise serializers.ValidationError({
+                'confirm_password': "The new passwords do not match."
+            })
+
+        user = self.context['request'].user
+
+        try:
+            validate_password(new_password, user=user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({
+                'new_password': error.messages
+            })
+
+        if user.check_password(new_password):
+            raise serializers.ValidationError({
+                'new_password': "Choose a password different from your current password."
+            })
+
+        return attrs
+
+    def save(self, **kwargs):
+
+        user = self.context['request'].user
+
+        user.set_password(self.validated_data['new_password'])
+        user.save()
+
+        return user
+
+
+
+
+# PLATFORM SETTINGS SERIALIZER
+
+class PlatformSettingsSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = PlatformSettings
+
+        fields = [
+            'platform_name',
+            'contact_email',
+            'support_phone',
+            'description',
+            'website',
+            'allow_consumer_registration',
+            'allow_provider_registration',
+            'updated_at'
+        ]
+
+        read_only_fields = ['updated_at']

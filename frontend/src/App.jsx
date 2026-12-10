@@ -26,6 +26,7 @@ import ProviderReviews from "./pages/ProviderReviews";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminProviders from "./pages/AdminProviders";
+import AdminSettings from "./pages/AdminSettings";
 
 import './App.css';
 
@@ -100,6 +101,17 @@ function App() {
   element={
     <ProtectedRoute allowedRoles={["admin"]}>
       <AdminProviders />
+    </ProtectedRoute>
+  }
+/>
+
+{/* ADMIN SETTINGS */}
+
+<Route
+  path="/admin-dashboard/settings"
+  element={
+    <ProtectedRoute allowedRoles={["admin"]}>
+      <AdminSettings />
     </ProtectedRoute>
   }
 />

@@ -113,6 +113,10 @@ class BusinessProfile(models.Model):
         default=False
     )
 
+    is_verified = models.BooleanField(
+        default=False
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )
@@ -123,3 +127,63 @@ class BusinessProfile(models.Model):
 
     def __str__(self):
         return self.business_name
+
+    class Meta:
+        verbose_name = "Service Provider"
+        verbose_name_plural = "Service Providers"
+
+
+# KENYACONNECT PLATFORM SETTINGS
+
+class PlatformSettings(models.Model):
+
+    platform_name = models.CharField(
+        max_length=150,
+        default="KenyaConnect"
+    )
+
+    contact_email = models.EmailField(
+        blank=True,
+        default=""
+    )
+
+    support_phone = models.CharField(
+        max_length=20,
+        blank=True,
+        default=""
+    )
+
+    description = models.TextField(
+        blank=True,
+        default=""
+    )
+
+    website = models.URLField(
+        blank=True,
+        default=""
+    )
+
+        # Registration controls
+    allow_consumer_registration = models.BooleanField(
+        default=True
+    )
+
+    allow_provider_registration = models.BooleanField(
+        default=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def save(self, *args, **kwargs):
+        # Maintain a single platform settings record
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.platform_name
+
+    class Meta:
+        verbose_name = "Platform Settings"
+        verbose_name_plural = "Platform Settings"

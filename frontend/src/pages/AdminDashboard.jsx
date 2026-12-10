@@ -1,8 +1,13 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
+import API from "../services/api";
 
 function AdminDashboard() {
+
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const links = [
     { label: "Overview", path: "/admin-dashboard" },
@@ -10,6 +15,56 @@ function AdminDashboard() {
     { label: "Service Providers", path: "/admin-dashboard/providers" },
     { label: "Subscriptions", path: "/admin-dashboard/subscriptions" },
     { label: "Settings", path: "/admin-dashboard/settings" }
+  ];
+
+  useEffect(() => {
+
+    const fetchDashboardStats = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await API.get(
+          "accounts/admin/dashboard-stats/"
+        );
+
+        setStats(response.data);
+
+      } catch (err) {
+        setError(
+          err.response?.data?.error ||
+          "Unable to load dashboard statistics."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardStats();
+
+  }, []);
+
+  const statCards = [
+    {
+      title: "Total Users",
+      value: stats?.total_users,
+      description: "Registered accounts"
+    },
+    {
+      title: "Service Providers",
+      value: stats?.service_providers,
+      description: "Registered businesses"
+    },
+    {
+      title: "Consumers",
+      value: stats?.consumers,
+      description: "Registered consumers"
+    },
+    {
+      title: "Pending Approvals",
+      value: stats?.pending_approvals,
+      description: "Providers awaiting verification"
+    }
   ];
 
   return (
@@ -25,31 +80,29 @@ function AdminDashboard() {
         and platform activities from one place.
       </p>
 
+      {loading && (
+        <p>Loading dashboard statistics...</p>
+      )}
+
+      {error && (
+        <div className="dashboard-error">
+          {error}
+        </div>
+      )}
+
       <div className="dashboard-stats">
 
-        <div className="stat-card">
-          <h3>Total Users</h3>
-          <h2>--</h2>
-          <p>Registered accounts</p>
-        </div>
+        {statCards.map((card) => (
+          <div className="stat-card" key={card.title}>
+            <h3>{card.title}</h3>
 
-        <div className="stat-card">
-          <h3>Service Providers</h3>
-          <h2>--</h2>
-          <p>Registered businesses</p>
-        </div>
+            <h2>
+              {loading ? "--" : stats ? card.value : "--"}
+            </h2>
 
-        <div className="stat-card">
-          <h3>Consumers</h3>
-          <h2>--</h2>
-          <p>Registered consumers</p>
-        </div>
-
-        <div className="stat-card">
-          <h3>Pending Approvals</h3>
-          <h2>--</h2>
-          <p>Providers awaiting verification</p>
-        </div>
+            <p>{card.description}</p>
+          </div>
+        ))}
 
       </div>
 
