@@ -1,33 +1,54 @@
 
-from rest_framework import generics, status
-from rest_framework.permissions import AllowAny
-from rest_framework.response import Response
-from rest_framework.authentication import BasicAuthentication
+from django.contrib.auth.models import User
+from django.db import transaction
 
+from rest_framework import generics, status
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.authtoken.models import Token
-from rest_framework.response import Response
-from rest_framework import status
-from .serializers import LoginSerializer
+from rest_framework.exceptions import PermissionDenied
 
-#user profile view headers
-from rest_framework.permissions import IsAuthenticated
-from rest_framework import generics
-
-from .models import UserProfile, BusinessProfile, PlatformSettings
-from reviews.models import Review
-from .serializers import UserProfileSerializer
-
-from django.contrib.auth.models import User
-from .serializers import AdminUserSerializer
+from .models import (
+    UserProfile,
+    BusinessProfile,
+    PlatformSettings,
+    ProviderNotificationPreference
+)
 
 from .serializers import (
     RegisterSerializer,
+    LoginSerializer,
+    UserProfileSerializer,
     AdminUserSerializer,
     AdminChangePasswordSerializer,
-    PlatformSettingsSerializer
+    PlatformSettingsSerializer,
+    ProviderNotificationPreferenceSerializer
 )
 
+from reviews.models import Review
+from bookings.models import Booking
+
+
+# ==========================================
+# ADMIN PERMISSION HELPER
+# ==========================================
+
+def is_admin_user(user):
+    profile = getattr(user, "profile", None)
+
+    return (
+        user.is_authenticated
+        and (
+            user.is_superuser
+            or (profile and profile.role == "admin")
+        )
+    )
+
+
+# ==========================================
+# CONSUMER REGISTRATION
+# ==========================================
 
 class RegisterView(generics.CreateAPIView):
 
@@ -37,10 +58,10 @@ class RegisterView(generics.CreateAPIView):
 
     def create(self, request, *args, **kwargs):
 
-        # Public registration is restricted to consumers.
-        role = request.data.get('role', 'consumer')
+        role = request.data.get("role", "consumer")
 
-        if role != 'consumer':
+        # Public registration is restricted to consumers.
+        if role != "consumer":
             return Response(
                 {
                     "error": "Public registration is only available for consumer accounts."
@@ -48,10 +69,9 @@ class RegisterView(generics.CreateAPIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Retrieve platform registration settings.
         settings, created = PlatformSettings.objects.get_or_create(
             pk=1,
-            defaults={'platform_name': 'KenyaConnect'}
+            defaults={"platform_name": "KenyaConnect"}
         )
 
         if not settings.allow_consumer_registration:
@@ -69,27 +89,30 @@ class RegisterView(generics.CreateAPIView):
 
         return Response(
             {
-                "message": "Account registered successfully.",
+                "message": "Registration successful. Your account is awaiting administrator approval.",
                 "user": {
                     "id": user.id,
                     "username": user.username,
                     "email": user.email,
                     "first_name": user.first_name,
                     "last_name": user.last_name,
+                    "is_active": user.is_active
                 },
                 "profile": {
                     "role": user.profile.role,
+                    "approval_status": user.profile.approval_status,
                     "phone": user.profile.phone,
                     "county": user.profile.county,
-                    "town": user.profile.town,
+                    "town": user.profile.town
                 }
             },
             status=status.HTTP_201_CREATED
         )
 
 
-
-#login view
+# ==========================================
+# USER LOGIN
+# ==========================================
 
 class LoginView(APIView):
 
@@ -101,41 +124,48 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = serializer.validated_data['user']
+        user = serializer.validated_data["user"]
 
         token, created = Token.objects.get_or_create(
             user=user
         )
 
-        profile = getattr(user, 'profile', None)
+        profile = getattr(user, "profile", None)
 
-        return Response({
-            "message": "Login successful.",
-            "token": token.key,
-            "user": {
-                "id": user.id,
-                "username": user.username,
-                "email": user.email,
-                "first_name": user.first_name,
-                "last_name": user.last_name,
-                "profile": {
-                    "role": profile.role,
-                    "phone": profile.phone,
-                    "county": profile.county,
-                    "town": profile.town
-                } if profile else None
-            }
-        }, status=status.HTTP_200_OK)
+        return Response(
+            {
+                "message": "Login successful.",
+                "token": token.key,
+                "user": {
+                    "id": user.id,
+                    "username": user.username,
+                    "email": user.email,
+                    "first_name": user.first_name,
+                    "last_name": user.last_name,
+                    "profile": {
+                        "role": profile.role,
+                        "approval_status": profile.approval_status,
+                        "phone": profile.phone,
+                        "county": profile.county,
+                        "town": profile.town
+                    } if profile else None
+                }
+            },
+            status=status.HTTP_200_OK
+        )
 
 
+# ==========================================
+# USER PROFILE
+# ==========================================
 
-#User profile view
 class UserProfileView(generics.RetrieveUpdateAPIView):
 
     serializer_class = UserProfileSerializer
     permission_classes = [IsAuthenticated]
 
     def get_object(self):
+
         profile, created = UserProfile.objects.get_or_create(
             user=self.request.user
         )
@@ -143,11 +173,9 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
         return profile
 
 
-
+# ==========================================
 # ADMIN PROFILE SETTINGS
-
-from rest_framework.exceptions import PermissionDenied
-
+# ==========================================
 
 class AdminProfileView(generics.RetrieveUpdateAPIView):
 
@@ -157,31 +185,25 @@ class AdminProfileView(generics.RetrieveUpdateAPIView):
     def get_object(self):
 
         user = self.request.user
-        profile = getattr(user, 'profile', None)
+        profile = getattr(user, "profile", None)
 
-        # Verify administrator access
-        if not (
-            user.is_superuser
-            or (profile and profile.role == 'admin')
-        ):
+        if not is_admin_user(user):
             raise PermissionDenied(
                 "Administrator access required."
             )
 
-        # Create an admin profile if a superuser has none
         if profile is None:
             profile, created = UserProfile.objects.get_or_create(
                 user=user,
-                defaults={'role': 'admin'}
+                defaults={"role": "admin"}
             )
 
         return profile
 
 
-
-
-
-# Consumer Dashboard Statistics
+# ==========================================
+# CONSUMER DASHBOARD STATISTICS
+# ==========================================
 
 class ConsumerDashboardStatsView(APIView):
 
@@ -189,34 +211,33 @@ class ConsumerDashboardStatsView(APIView):
 
     def get(self, request):
 
-        # Confirm that the logged-in user is a consumer
-        profile = getattr(request.user, 'profile', None)
+        profile = getattr(request.user, "profile", None)
 
-        if not profile or profile.role != 'consumer':
+        if not profile or profile.role != "consumer":
             return Response(
                 {"error": "Consumer access required."},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        # Count registered business profiles
         available_providers = BusinessProfile.objects.count()
 
-        # Count reviews submitted by this consumer
         my_reviews = Review.objects.filter(
             customer=request.user
         ).count()
 
-        return Response({
-            "available_providers": available_providers,
-            "saved_providers": None,
-            "my_reviews": my_reviews
-        }, status=status.HTTP_200_OK)
+        return Response(
+            {
+                "available_providers": available_providers,
+                "saved_providers": None,
+                "my_reviews": my_reviews
+            },
+            status=status.HTTP_200_OK
+        )
 
 
-
-
-
+# ==========================================
 # ADMIN: MANAGE REGISTERED USERS
+# ==========================================
 
 class AdminUsersView(APIView):
 
@@ -224,19 +245,13 @@ class AdminUsersView(APIView):
 
     def get(self, request):
 
-        profile = getattr(request.user, 'profile', None)
-
-        # Allow only administrators and Django superusers
-        if not (
-            request.user.is_superuser
-            or (profile and profile.role == 'admin')
-        ):
+        if not is_admin_user(request.user):
             return Response(
                 {"error": "Administrator access required."},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        users = User.objects.all().order_by('-date_joined')
+        users = User.objects.all().order_by("-date_joined")
 
         serializer = AdminUserSerializer(
             users,
@@ -248,10 +263,6 @@ class AdminUsersView(APIView):
             status=status.HTTP_200_OK
         )
 
-
-
-
-# ADMIN USER MANAGEMENT API
 
 class AdminUserListView(APIView):
 
@@ -259,19 +270,13 @@ class AdminUserListView(APIView):
 
     def get(self, request):
 
-        # Only administrators can access this endpoint
-        profile = getattr(request.user, 'profile', None)
-
-        if not (
-            request.user.is_superuser
-            or (profile and profile.role == 'admin')
-        ):
+        if not is_admin_user(request.user):
             return Response(
                 {"error": "Administrator access required."},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        users = User.objects.all().order_by('-date_joined')
+        users = User.objects.all().order_by("-date_joined")
 
         serializer = AdminUserSerializer(
             users,
@@ -284,10 +289,229 @@ class AdminUserListView(APIView):
         )
 
 
+# ==========================================
+# ADMIN: APPROVE OR REJECT USER ACCOUNTS
+# ==========================================
+
+class AdminUserApprovalView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, user_id):
+
+        # Check administrator permission.
+        if not is_admin_user(request.user):
+            return Response(
+                {"error": "Administrator access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        action = request.data.get("action")
+
+        if action not in ["approve", "reject"]:
+            return Response(
+                {
+                    "error": "Action must be approve or reject."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Find the account.
+        try:
+            target_user = User.objects.select_related(
+                "profile"
+            ).get(id=user_id)
+
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        target_profile = getattr(
+            target_user,
+            "profile",
+            None
+        )
+
+        # Protect administrator accounts.
+        if target_user.is_superuser or (
+            target_profile and target_profile.role == "admin"
+        ):
+            return Response(
+                {
+                    "error": "Administrator accounts cannot be approved or rejected here."
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if not target_profile or target_profile.role not in [
+            "consumer",
+            "provider"
+        ]:
+            return Response(
+                {
+                    "error": "Only consumer and provider accounts can be approved or rejected."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Update approval and activation together.
+        with transaction.atomic():
+
+            if action == "approve":
+
+                target_profile.approval_status = "approved"
+                target_user.is_active = True
+
+                message = "Account approved and activated successfully."
+
+            else:
+
+                target_profile.approval_status = "rejected"
+                target_user.is_active = False
+
+                # Remove any existing login token.
+                Token.objects.filter(
+                    user=target_user
+                ).delete()
+
+                message = "Account rejected successfully."
+
+            target_profile.save(
+                update_fields=["approval_status", "updated_at"]
+            )
+
+            target_user.save(
+                update_fields=["is_active"]
+            )
+
+        return Response(
+            {
+                "message": message,
+                "user_id": target_user.id,
+                "username": target_user.username,
+                "role": target_profile.role,
+                "approval_status": target_profile.approval_status,
+                "is_active": target_user.is_active
+            },
+            status=status.HTTP_200_OK
+        )
 
 
+# ==========================================
+# ADMIN: ACTIVATE OR DEACTIVATE USER ACCOUNTS
+# ==========================================
 
+class AdminUserAccountStatusView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, user_id):
+
+        if not is_admin_user(request.user):
+            return Response(
+                {"error": "Administrator access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        action = request.data.get("action")
+
+        if action not in ["activate", "deactivate"]:
+            return Response(
+                {
+                    "error": "Action must be activate or deactivate."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if request.user.id == user_id and action == "deactivate":
+            return Response(
+                {
+                    "error": "You cannot deactivate your own account."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            target_user = User.objects.select_related(
+                "profile"
+            ).get(id=user_id)
+
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        target_profile = getattr(
+            target_user,
+            "profile",
+            None
+        )
+
+        if target_user.is_superuser or (
+            target_profile and target_profile.role == "admin"
+        ):
+            return Response(
+                {
+                    "error": "Administrator accounts cannot be modified here."
+                },
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        if not target_profile or target_profile.role not in [
+            "consumer",
+            "provider"
+        ]:
+            return Response(
+                {"error": "This account cannot be managed."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Never activate an account that has not been approved.
+        if (
+            action == "activate"
+            and target_profile.approval_status != "approved"
+        ):
+            return Response(
+                {
+                    "error": "This account must be approved before it can be activated."
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        target_user.is_active = action == "activate"
+
+        target_user.save(
+            update_fields=["is_active"]
+        )
+
+        if action == "deactivate":
+            Token.objects.filter(
+                user=target_user
+            ).delete()
+
+        return Response(
+            {
+                "message": (
+                    "Account activated successfully."
+                    if target_user.is_active
+                    else "Account deactivated successfully."
+                ),
+                "user_id": target_user.id,
+                "username": target_user.username,
+                "role": target_profile.role,
+                "approval_status": target_profile.approval_status,
+                "is_active": target_user.is_active
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+# ==========================================
 # ADMIN: CHANGE PASSWORD
+# ==========================================
 
 class AdminChangePasswordView(APIView):
 
@@ -295,13 +519,7 @@ class AdminChangePasswordView(APIView):
 
     def post(self, request):
 
-        profile = getattr(request.user, 'profile', None)
-
-        # Verify administrator access
-        if not (
-            request.user.is_superuser
-            or (profile and profile.role == 'admin')
-        ):
+        if not is_admin_user(request.user):
             return Response(
                 {"error": "Administrator access required."},
                 status=status.HTTP_403_FORBIDDEN
@@ -309,15 +527,17 @@ class AdminChangePasswordView(APIView):
 
         serializer = AdminChangePasswordSerializer(
             data=request.data,
-            context={'request': request}
+            context={"request": request}
         )
 
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        # Replace the existing authentication token
         Token.objects.filter(user=user).delete()
-        new_token = Token.objects.create(user=user)
+
+        new_token = Token.objects.create(
+            user=user
+        )
 
         return Response(
             {
@@ -328,29 +548,23 @@ class AdminChangePasswordView(APIView):
         )
 
 
-
-
+# ==========================================
 # ADMIN: PLATFORM INFORMATION SETTINGS
+# ==========================================
 
 class AdminPlatformSettingsView(APIView):
 
     permission_classes = [IsAuthenticated]
 
     def check_admin_permission(self, request):
-
-        profile = getattr(request.user, 'profile', None)
-
-        return (
-            request.user.is_superuser
-            or (profile and profile.role == 'admin')
-        )
+        return is_admin_user(request.user)
 
     def get_settings(self):
 
         settings, created = PlatformSettings.objects.get_or_create(
             pk=1,
             defaults={
-                'platform_name': 'KenyaConnect'
+                "platform_name": "KenyaConnect"
             }
         )
 
@@ -401,7 +615,9 @@ class AdminPlatformSettingsView(APIView):
         )
 
 
+# ==========================================
 # ADMIN: DASHBOARD STATISTICS
+# ==========================================
 
 class AdminDashboardStatsView(APIView):
 
@@ -409,35 +625,26 @@ class AdminDashboardStatsView(APIView):
 
     def get(self, request):
 
-        profile = getattr(request.user, 'profile', None)
-
-        # Verify administrator access
-        if not (
-            request.user.is_superuser
-            or (profile and profile.role == 'admin')
-        ):
+        if not is_admin_user(request.user):
             return Response(
                 {"error": "Administrator access required."},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        # Count all registered user accounts
         total_users = User.objects.count()
 
-        # Count registered service provider businesses
         service_providers = BusinessProfile.objects.filter(
-            user__profile__role='provider'
+            user__profile__role="provider"
         ).count()
 
-        # Count registered consumers
         consumers = UserProfile.objects.filter(
-            role='consumer'
+            role="consumer"
         ).count()
 
-        # Count providers awaiting verification
-        pending_approvals = BusinessProfile.objects.filter(
-            user__profile__role='provider',
-            is_verified=False
+        # Accounts waiting for administrator approval.
+        pending_approvals = UserProfile.objects.filter(
+            role__in=["consumer", "provider"],
+            approval_status="pending"
         ).count()
 
         return Response(
@@ -446,6 +653,152 @@ class AdminDashboardStatsView(APIView):
                 "service_providers": service_providers,
                 "consumers": consumers,
                 "pending_approvals": pending_approvals
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+# ==========================================
+# PROVIDER: DASHBOARD STATISTICS
+# ==========================================
+
+class ProviderDashboardStatsView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        profile = getattr(request.user, "profile", None)
+
+        if not profile or profile.role != "provider":
+            return Response(
+                {"error": "Provider access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        bookings = Booking.objects.filter(
+            provider__user=request.user
+        )
+
+        total_bookings = bookings.count()
+
+        pending_bookings = bookings.filter(
+            status="pending"
+        ).count()
+
+        accepted_bookings = bookings.filter(
+            status="accepted"
+        ).count()
+
+        completed_bookings = bookings.filter(
+            status="completed"
+        ).count()
+
+        return Response(
+            {
+                "total_bookings": total_bookings,
+                "pending_bookings": pending_bookings,
+                "accepted_bookings": accepted_bookings,
+                "completed_bookings": completed_bookings
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+# ==========================================
+# PROVIDER: NOTIFICATION PREFERENCES
+# ==========================================
+
+class ProviderNotificationPreferencesView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def check_provider(self, request):
+
+        profile = getattr(request.user, "profile", None)
+
+        return (
+            profile is not None
+            and profile.role == "provider"
+        )
+
+    def get(self, request):
+
+        if not self.check_provider(request):
+            return Response(
+                {"error": "Provider access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        preferences, created = ProviderNotificationPreference.objects.get_or_create(
+            user=request.user
+        )
+
+        serializer = ProviderNotificationPreferenceSerializer(
+            preferences
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+    def put(self, request):
+
+        if not self.check_provider(request):
+            return Response(
+                {"error": "Provider access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        preferences, created = ProviderNotificationPreference.objects.get_or_create(
+            user=request.user
+        )
+
+        serializer = ProviderNotificationPreferenceSerializer(
+            preferences,
+            data=request.data,
+            partial=True
+        )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+# ==========================================
+# PROVIDER: CHANGE PASSWORD
+# ==========================================
+
+class ProviderChangePasswordView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+
+        profile = getattr(request.user, "profile", None)
+
+        if not profile or profile.role != "provider":
+            return Response(
+                {"error": "Provider access required."},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        serializer = AdminChangePasswordSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Password changed successfully."
             },
             status=status.HTTP_200_OK
         )

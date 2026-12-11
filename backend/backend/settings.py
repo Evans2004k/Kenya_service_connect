@@ -12,21 +12,64 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+import os
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load environment variables from the project root .env file
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-uw%!d6sp)y!@c+pw1l6&e3tf#0r)yz*%l_!r2w=i*nly_uh3ya'
+# Load sensitive settings from .env
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    "localhost",
+    "127.0.0.1",
+    "yoyo-matchless-breeches.ngrok-free.dev",
+]
 
+
+# ==========================================
+# PRODUCTION SECURITY CONFIGURATION
+# ==========================================
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
+SECURE_SSL_REDIRECT = (
+    os.getenv("DJANGO_SECURE_SSL_REDIRECT", "False").lower() == "true"
+)
+
+SESSION_COOKIE_SECURE = (
+    os.getenv("DJANGO_SESSION_COOKIE_SECURE", "False").lower() == "true"
+)
+
+CSRF_COOKIE_SECURE = (
+    os.getenv("DJANGO_CSRF_COOKIE_SECURE", "False").lower() == "true"
+)
+
+SECURE_HSTS_SECONDS = int(
+    os.getenv("DJANGO_SECURE_HSTS_SECONDS", "0")
+)
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = (
+    os.getenv("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "False").lower() == "true"
+)
+
+SECURE_HSTS_PRELOAD = (
+    os.getenv("DJANGO_SECURE_HSTS_PRELOAD", "False").lower() == "true"
+)
 
 # Application definition
 
@@ -48,6 +91,8 @@ INSTALLED_APPS = [
     'reviews',
     'services',
     'subscriptions',
+    # Consumer booking system
+    "bookings",
 ]
 
 MIDDLEWARE = [
@@ -163,3 +208,28 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+
+
+
+# Safaricom Daraja API Configuration
+
+SAFARICOM_CONSUMER_KEY = os.getenv("SAFARICOM_CONSUMER_KEY")
+SAFARICOM_CONSUMER_SECRET = os.getenv("SAFARICOM_CONSUMER_SECRET")
+SAFARICOM_SHORTCODE = os.getenv("SAFARICOM_SHORTCODE")
+SAFARICOM_PASSKEY = os.getenv("SAFARICOM_PASSKEY")
+
+SAFARICOM_ENVIRONMENT = os.getenv(
+    "SAFARICOM_ENVIRONMENT",
+    "sandbox"
+).lower()
+
+SAFARICOM_BASE_URL = (
+    "https://sandbox.safaricom.co.ke"
+    if SAFARICOM_ENVIRONMENT == "sandbox"
+    else "https://api.safaricom.co.ke"
+)
+
+SAFARICOM_CALLBACK_URL = os.getenv(
+    "SAFARICOM_CALLBACK_URL",
+    ""
+)

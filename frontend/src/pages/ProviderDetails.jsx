@@ -1,33 +1,72 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+
+import API from "../services/api";
+import { getUserProfile } from "../services/authService";
 
 import "../styles/ProviderDetails.css";
 
 const API_URL = "http://127.0.0.1:8000/api/provider/list/";
 
 function ProviderDetails() {
-
   const { id } = useParams();
+
+  // Prevent duplicate profile-view requests during one page visit
+  const trackedProfileIds = useRef(new Set());
 
   const [provider, setProvider] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [services, setServices] = useState([]);
   const [servicesLoading, setServicesLoading] = useState(true);
   const [servicesError, setServicesError] = useState("");
 
-  useEffect(() => {
+  // Authenticated user
+  const [user, setUser] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
 
+  // Provider reviews
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState("");
+
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [reviewSubmitError, setReviewSubmitError] = useState("");
+
+  // Prevent a consumer from reviewing the same provider twice
+  const [hasReviewed, setHasReviewed] = useState(false);
+  const [reviewEligibilityLoading, setReviewEligibilityLoading] =
+    useState(false);
+
+  // Booking form
+  const [serviceName, setServiceName] = useState("");
+  const [description, setDescription] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [county, setCounty] = useState("");
+  const [town, setTown] = useState("");
+  const [location, setLocation] = useState("");
+  const [bookingDate, setBookingDate] = useState("");
+  const [bookingTime, setBookingTime] = useState("");
+
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [bookingMessage, setBookingMessage] = useState("");
+  const [bookingError, setBookingError] = useState("");
+
+  // Fetch provider information
+  useEffect(() => {
     const controller = new AbortController();
 
     const fetchProvider = async () => {
-
       try {
-
         setLoading(true);
         setError("");
 
@@ -49,16 +88,33 @@ function ProviderDetails() {
           throw new Error("Invalid provider data.");
         }
 
-        // Find provider using the database ID
         const business = data.find(
-          (item) => String(item.id) === id
+          (item) => String(item.id) === String(id)
         );
 
         if (!business) {
           throw new Error("Service provider not found.");
         }
 
-        // Convert Django fields into React fields
+        // Record this provider profile visit once per page visit
+        if (!trackedProfileIds.current.has(business.id)) {
+          trackedProfileIds.current.add(business.id);
+
+          API.post(`provider/profile/${business.id}/view/`)
+            .then((response) => {
+              console.log(
+                "Profile view recorded:",
+                response.data.profile_views
+              );
+            })
+            .catch((err) => {
+              console.error(
+                "Unable to record profile view:",
+                err.response?.data || err.message
+              );
+            });
+        }
+
         const formattedProvider = {
           id: business.id,
           name: business.business_name,
@@ -81,8 +137,6 @@ function ProviderDetails() {
 
           image: business.business_image,
           mobileService: business.mobile_service,
-
-          // Not yet provided by the backend
           price: null,
           rating: null,
           reviews: null,
@@ -92,90 +146,208 @@ function ProviderDetails() {
         setProvider(formattedProvider);
 
       } catch (err) {
-
         if (err.name !== "AbortError") {
           console.error("Provider details error:", err);
           setError(err.message);
         }
-
       } finally {
-
         if (!controller.signal.aborted) {
           setLoading(false);
         }
-
       }
-
     };
 
     fetchProvider();
 
     return () => controller.abort();
-
   }, [id]);
 
-// Fetch active services belonging to this provider
-useEffect(() => {
+  // Fetch provider services
+  useEffect(() => {
+    const controller = new AbortController();
 
-  const controller = new AbortController();
+    const fetchServices = async () => {
+      try {
+        setServicesLoading(true);
+        setServicesError("");
 
-  const fetchServices = async () => {
+        const response = await fetch(
+          `http://127.0.0.1:8000/api/services/public/${id}/`,
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json",
+            },
+            signal: controller.signal,
+          }
+        );
 
-    try {
-
-      setServicesLoading(true);
-      setServicesError("");
-
-      const response = await fetch(
-        `http://127.0.0.1:8000/api/services/public/${id}/`,
-        {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-          },
-          signal: controller.signal,
+        if (!response.ok) {
+          throw new Error("Unable to load provider services.");
         }
-      );
 
-      if (!response.ok) {
-        throw new Error("Unable to load provider services.");
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid services data.");
+        }
+
+        setServices(data);
+
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("Provider services error:", err);
+          setServicesError(err.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setServicesLoading(false);
+        }
+      }
+    };
+
+    fetchServices();
+
+    return () => controller.abort();
+  }, [id]);
+
+  // Fetch provider reviews
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchReviews = async () => {
+      try {
+        setReviewsLoading(true);
+        setReviewsError("");
+
+        const response = await API.get(
+          `reviews/business/${id}/`
+        );
+
+        if (isMounted) {
+          setReviews(
+            Array.isArray(response.data) ? response.data : []
+          );
+        }
+
+      } catch (err) {
+        console.error(
+          "Unable to fetch provider reviews:",
+          err.response?.data || err.message
+        );
+
+        if (isMounted) {
+          setReviewsError(
+            "Unable to load provider reviews."
+          );
+        }
+
+      } finally {
+        if (isMounted) {
+          setReviewsLoading(false);
+        }
+      }
+    };
+
+    fetchReviews();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  // Fetch authenticated user profile
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchUserProfile = async () => {
+      try {
+        const profile = await getUserProfile();
+
+        if (isMounted) {
+          setUser(profile);
+
+          setPhoneNumber(profile.phone || "");
+          setCounty(profile.county || "");
+          setTown(profile.town || "");
+        }
+      } catch (err) {
+        if (isMounted) {
+          setUser(null);
+        }
+
+        console.log("No authenticated user profile found.");
+      } finally {
+        if (isMounted) {
+          setProfileLoading(false);
+        }
+      }
+    };
+
+    fetchUserProfile();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Check whether the logged-in consumer has already reviewed this provider
+  useEffect(() => {
+    let isMounted = true;
+
+    const checkExistingReview = async () => {
+      if (!user || user.role !== "consumer") {
+        setHasReviewed(false);
+        setReviewEligibilityLoading(false);
+        return;
       }
 
-      const data = await response.json();
+      try {
+        setReviewEligibilityLoading(true);
 
-      if (!Array.isArray(data)) {
-        throw new Error("Invalid services data.");
+        const response = await API.get("reviews/my-reviews/");
+
+        const myReviews = Array.isArray(response.data)
+          ? response.data
+          : [];
+
+        const existingReview = myReviews.some(
+          (review) => String(review.provider) === String(id)
+        );
+
+        if (isMounted) {
+          setHasReviewed(existingReview);
+        }
+
+      } catch (err) {
+        console.error(
+          "Unable to check existing reviews:",
+          err.response?.data || err.message
+        );
+
+      } finally {
+        if (isMounted) {
+          setReviewEligibilityLoading(false);
+        }
       }
+    };
 
-      setServices(data);
+    checkExistingReview();
 
-    } catch (err) {
+    return () => {
+      isMounted = false;
+    };
+  }, [user, id]);
 
-      if (err.name !== "AbortError") {
-        console.error("Provider services error:", err);
-        setServicesError(err.message);
-      }
-
-    } finally {
-
-      if (!controller.signal.aborted) {
-        setServicesLoading(false);
-      }
-
+  // Automatically select the first available service
+  useEffect(() => {
+    if (services.length > 0 && !serviceName) {
+      setServiceName(services[0].name);
     }
+  }, [services, serviceName]);
 
-  };
-
-  fetchServices();
-
-  return () => controller.abort();
-
-}, [id]);
-
-
-  // Format the phone number for WhatsApp
+  // Format phone number for WhatsApp
   const getWhatsAppNumber = (phone) => {
-
     if (!phone) return "";
 
     let number = phone.replace(/\D/g, "");
@@ -189,6 +361,168 @@ useEffect(() => {
     return number;
   };
 
+  // Get today's date for the minimum booking date
+  const today = new Date();
+
+  const minimumDate = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  // Submit provider review
+  const handleReviewSubmit = async (e) => {
+    e.preventDefault();
+
+    setReviewMessage("");
+    setReviewSubmitError("");
+
+    if (!user || user.role !== "consumer") {
+      setReviewSubmitError(
+        "Only consumer accounts can submit reviews."
+      );
+      return;
+    }
+
+    if (hasReviewed) {
+      setReviewSubmitError(
+        "You have already reviewed this provider."
+      );
+      return;
+    }
+
+    if (!reviewComment.trim()) {
+      setReviewSubmitError(
+        "Please enter a comment for your review."
+      );
+      return;
+    }
+
+    setReviewSubmitting(true);
+
+    try {
+      const response = await API.post(
+        `reviews/business/${id}/`,
+        {
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }
+      );
+
+      setReviews((previousReviews) => [
+        response.data,
+        ...previousReviews,
+      ]);
+
+      setReviewRating(5);
+      setReviewComment("");
+
+      // Hide the review form immediately after successful submission
+      setHasReviewed(true);
+
+      setReviewMessage(
+        "Your review has been submitted successfully."
+      );
+
+    } catch (err) {
+      console.error(
+        "Review submission error:",
+        err.response?.data || err.message
+      );
+
+      const errors = err.response?.data;
+
+      let message = "Unable to submit your review. Please try again.";
+
+      if (errors) {
+        if (typeof errors.error === "string") {
+          message = errors.error;
+        } else if (typeof errors.detail === "string") {
+          message = errors.detail;
+        } else {
+          const firstError = Object.values(errors)
+            .flat()
+            .find((item) => typeof item === "string");
+
+          if (firstError) {
+            message = firstError;
+          }
+        }
+      }
+
+      setReviewSubmitError(message);
+
+      // If the backend reports a duplicate, hide the form
+      if (
+        message.toLowerCase().includes("already reviewed")
+      ) {
+        setHasReviewed(true);
+      }
+
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
+  // Submit booking
+  const handleBookingSubmit = async (e) => {
+    e.preventDefault();
+
+    setBookingMessage("");
+    setBookingError("");
+    setBookingLoading(true);
+
+    try {
+      const bookingData = {
+        provider: provider.id,
+        service_name: serviceName,
+        description,
+        phone_number: phoneNumber,
+        county,
+        town,
+        location,
+        booking_date: bookingDate,
+        booking_time: bookingTime,
+      };
+
+      const response = await API.post(
+        "bookings/consumer/",
+        bookingData
+      );
+
+      setBookingMessage(
+        `Booking submitted successfully! Your booking ID is ${response.data.booking.id}.`
+      );
+
+      // Clear booking-specific fields
+      setDescription("");
+      setLocation("");
+      setBookingDate("");
+      setBookingTime("");
+
+    } catch (err) {
+      console.error("Booking submission error:", err);
+
+      const errors = err.response?.data;
+
+      if (errors && typeof errors === "object") {
+        const firstError = Object.values(errors)
+          .flat()
+          .find((message) => typeof message === "string");
+
+        setBookingError(
+          firstError || "Unable to submit your booking."
+        );
+      } else {
+        setBookingError(
+          "Unable to submit your booking. Please try again."
+        );
+      }
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
   return (
     <>
       <Navbar />
@@ -196,25 +530,20 @@ useEffect(() => {
       <main className="provider-details-page">
 
         {loading ? (
-
           <p className="loading-message">
             Loading provider profile...
           </p>
 
         ) : error ? (
-
           <div className="provider-error">
-
             <h2>{error}</h2>
 
             <Link to="/service-providers">
               Return to Service Providers
             </Link>
-
           </div>
 
         ) : (
-
           <div className="provider-profile-container">
 
             <Link
@@ -226,10 +555,7 @@ useEffect(() => {
 
             <div className="provider-profile">
 
-              {/* Provider image */}
-
               <div className="profile-image-container">
-
                 <img
                   src={provider.image || "/images/placeholder.jpg"}
                   alt={provider.name}
@@ -239,10 +565,7 @@ useEffect(() => {
                     e.currentTarget.src = "/images/placeholder.jpg";
                   }}
                 />
-
               </div>
-
-              {/* Provider information */}
 
               <div className="profile-information">
 
@@ -270,27 +593,15 @@ useEffect(() => {
                   </p>
                 )}
 
-                <p>
-                  Location: {provider.location}
-                </p>
-
-                <p>
-                  County: {provider.county}
-                </p>
-
-                <p>
-                  Town: {provider.town}
-                </p>
+                <p>Location: {provider.location}</p>
+                <p>County: {provider.county}</p>
+                <p>Town: {provider.town}</p>
 
                 <div className="profile-status">
-
                   {provider.mobileService && (
                     <span>Mobile Service Available</span>
                   )}
-
                 </div>
-
-                {/* Contact buttons */}
 
                 <div className="profile-actions">
 
@@ -315,77 +626,516 @@ useEffect(() => {
                   )}
 
                 </div>
+              </div>
+            </div>
+
+            {/* PROVIDER SERVICES SECTION */}
+
+            <section className="provider-services-section">
+
+              <h2>Services Offered</h2>
+
+              {servicesLoading ? (
+                <p>Loading services...</p>
+
+              ) : servicesError ? (
+                <p className="provider-error" role="alert">
+                  {servicesError}
+                </p>
+
+              ) : services.length > 0 ? (
+                <div className="provider-services-grid">
+
+                  {services.map((service) => (
+                    <article
+                      className="provider-service-card"
+                      key={service.id}
+                    >
+
+                      {service.service_image && (
+                        <img
+                          src={service.service_image}
+                          alt={service.name}
+                          className="provider-service-image"
+                        />
+                      )}
+
+                      <div className="provider-service-information">
+
+                        <h3>{service.name}</h3>
+
+                        <p>{service.description}</p>
+
+                        <p className="provider-service-price">
+                          KSh {Number(service.price).toLocaleString()}
+                        </p>
+
+                      </div>
+                    </article>
+                  ))}
+
+                </div>
+              ) : (
+                <p>
+                  This provider has not listed any active services yet.
+                </p>
+              )}
+
+            </section>
+
+            {/* PROVIDER REVIEWS SECTION */}
+
+            <section className="provider-reviews-section">
+
+              <h2>Customer Reviews</h2>
+
+              {reviewsLoading ? (
+                <p>Loading reviews...</p>
+
+              ) : reviewsError ? (
+                <p className="review-error" role="alert">
+                  {reviewsError}
+                </p>
+
+              ) : (
+                <>
+                  <div className="review-summary">
+
+                    <h3>
+                      {reviews.length > 0
+                        ? (
+                            reviews.reduce(
+                              (total, review) =>
+                                total + Number(review.rating),
+                              0
+                            ) / reviews.length
+                          ).toFixed(1)
+                        : "0.0"}
+                      /5
+                    </h3>
+
+                    <p>
+                      {reviews.length}{" "}
+                      {reviews.length === 1
+                        ? "review"
+                        : "reviews"}
+                    </p>
+
+                  </div>
+
+                  {reviews.length > 0 ? (
+                    <div className="reviews-list">
+
+                      {reviews.map((review) => (
+                        <article
+                          className="review-card"
+                          key={review.id}
+                        >
+
+                          <div className="review-card-header">
+
+                            <h3>{review.customer_name}</h3>
+
+                            <span className="review-stars">
+                              {"★".repeat(Number(review.rating))}
+                              {"☆".repeat(5 - Number(review.rating))}
+                            </span>
+
+                          </div>
+
+                          <p className="review-comment">
+                            {review.comment}
+                          </p>
+
+                          <small>
+                            {new Date(
+                              review.created_at
+                            ).toLocaleDateString()}
+                          </small>
+
+                        </article>
+                      ))}
+
+                    </div>
+                  ) : (
+                    <p>
+                      This provider has not received any reviews yet.
+                      Be the first to review!
+                    </p>
+                  )}
+                </>
+              )}
+
+              {/* WRITE REVIEW SECTION */}
+
+              <div className="write-review-section">
+
+                <h3>Write a Review</h3>
+
+                {profileLoading ? (
+                  <p>Checking your account...</p>
+
+                ) : !user ? (
+                  <div>
+                    <p>
+                      Please log in with your consumer account
+                      to review this provider.
+                    </p>
+
+                    <Link to="/login">
+                      Login to Review
+                    </Link>
+                  </div>
+
+                ) : user.role !== "consumer" ? (
+                  <p>
+                    Only consumer accounts can submit provider reviews.
+                  </p>
+
+                ) : reviewEligibilityLoading ? (
+                  <p>Checking your review eligibility...</p>
+
+                ) : hasReviewed ? (
+                  <p className="review-success" role="status">
+                    You have already reviewed this provider.
+                    Thank you for sharing your experience!
+                  </p>
+
+                ) : (
+                  <form
+                    className="review-form"
+                    onSubmit={handleReviewSubmit}
+                  >
+
+                    <div className="review-form-group">
+
+                      <label>Rate this Provider</label>
+
+                      <div className="rating-selector">
+
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            type="button"
+                            key={star}
+                            className={
+                              star <= reviewRating
+                                ? "rating-star active"
+                                : "rating-star"
+                            }
+                            onClick={() => setReviewRating(star)}
+                            aria-label={`Rate ${star} out of 5`}
+                            aria-pressed={reviewRating === star}
+                          >
+                            ★
+                          </button>
+                        ))}
+
+                      </div>
+
+                      <p>
+                        {reviewRating} out of 5 stars
+                      </p>
+
+                    </div>
+
+                    <div className="review-form-group">
+
+                      <label htmlFor="reviewComment">
+                        Your Comment
+                      </label>
+
+                      <textarea
+                        id="reviewComment"
+                        value={reviewComment}
+                        onChange={(e) =>
+                          setReviewComment(e.target.value)
+                        }
+                        placeholder="Share your experience with this provider..."
+                        rows="4"
+                        required
+                      />
+
+                    </div>
+
+                    {reviewMessage && (
+                      <p
+                        className="review-success"
+                        role="status"
+                      >
+                        {reviewMessage}
+                      </p>
+                    )}
+
+                    {reviewSubmitError && (
+                      <p
+                        className="review-error"
+                        role="alert"
+                      >
+                        {reviewSubmitError}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="review-submit-btn"
+                      disabled={
+                        reviewSubmitting ||
+                        !reviewComment.trim()
+                      }
+                    >
+                      {reviewSubmitting
+                        ? "Submitting Review..."
+                        : "Submit Review"}
+                    </button>
+
+                  </form>
+                )}
 
               </div>
 
-            </div>
+            </section>
 
-{/* PROVIDER SERVICES SECTION */}
+            {/* CONSUMER BOOKING SECTION */}
 
-<section className="provider-services-section">
+            <section className="booking-section">
 
-  <h2>Services Offered</h2>
+              <h2>Book This Provider</h2>
 
-  {servicesLoading ? (
+              <p>
+                Submit a service request to {provider.name}.
+                The provider will review your booking.
+              </p>
 
-    <p>Loading services...</p>
+              {profileLoading ? (
+                <p>Checking your account...</p>
 
-  ) : servicesError ? (
+              ) : !user ? (
+                <div>
+                  <p>
+                    Please log in with your consumer account
+                    to book this provider.
+                  </p>
 
-    <p className="provider-error" role="alert">
-      {servicesError}
-    </p>
+                  <Link to="/login">
+                    Login to Continue
+                  </Link>
+                </div>
 
-  ) : services.length > 0 ? (
+              ) : user.role !== "consumer" ? (
+                <p>
+                  Booking services is available to consumer accounts only.
+                </p>
 
-    <div className="provider-services-grid">
+              ) : (
+                <form
+                  className="booking-form"
+                  onSubmit={handleBookingSubmit}
+                >
 
-      {services.map((service) => (
+                  <div className="booking-form-group">
 
-        <article
-          className="provider-service-card"
-          key={service.id}
-        >
+                    <label htmlFor="serviceName">
+                      Select Service
+                    </label>
 
-          {service.service_image && (
-            <img
-              src={service.service_image}
-              alt={service.name}
-              className="provider-service-image"
-            />
-          )}
+                    {services.length > 0 ? (
+                      <select
+                        id="serviceName"
+                        value={serviceName}
+                        onChange={(e) =>
+                          setServiceName(e.target.value)
+                        }
+                        required
+                      >
+                        {services.map((service) => (
+                          <option
+                            key={service.id}
+                            value={service.name}
+                          >
+                            {service.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        id="serviceName"
+                        value={serviceName}
+                        onChange={(e) =>
+                          setServiceName(e.target.value)
+                        }
+                        placeholder="Enter the service you need"
+                        required
+                      />
+                    )}
 
-          <div className="provider-service-information">
+                  </div>
 
-            <h3>{service.name}</h3>
+                  <div className="booking-form-group">
 
-            <p>{service.description}</p>
+                    <label htmlFor="description">
+                      Additional Details
+                    </label>
 
-            <p className="provider-service-price">
-              KSh {Number(service.price).toLocaleString()}
-            </p>
+                    <textarea
+                      id="description"
+                      value={description}
+                      onChange={(e) =>
+                        setDescription(e.target.value)
+                      }
+                      placeholder="Describe the service you need..."
+                      rows="4"
+                    />
+
+                  </div>
+
+                  <div className="booking-form-group">
+
+                    <label htmlFor="phoneNumber">
+                      Phone Number
+                    </label>
+
+                    <input
+                      type="tel"
+                      id="phoneNumber"
+                      value={phoneNumber}
+                      onChange={(e) =>
+                        setPhoneNumber(e.target.value)
+                      }
+                      placeholder="e.g. 0712345678"
+                      required
+                    />
+
+                  </div>
+
+                  <div className="booking-form-group">
+
+                    <label htmlFor="county">
+                      County
+                    </label>
+
+                    <input
+                      type="text"
+                      id="county"
+                      value={county}
+                      onChange={(e) =>
+                        setCounty(e.target.value)
+                      }
+                      placeholder="Enter your county"
+                      required
+                    />
+
+                  </div>
+
+                  <div className="booking-form-group">
+
+                    <label htmlFor="town">
+                      Town
+                    </label>
+
+                    <input
+                      type="text"
+                      id="town"
+                      value={town}
+                      onChange={(e) =>
+                        setTown(e.target.value)
+                      }
+                      placeholder="Enter your town"
+                      required
+                    />
+
+                  </div>
+
+                  <div className="booking-form-group">
+
+                    <label htmlFor="location">
+                      Specific Service Location
+                    </label>
+
+                    <input
+                      type="text"
+                      id="location"
+                      value={location}
+                      onChange={(e) =>
+                        setLocation(e.target.value)
+                      }
+                      placeholder="Enter estate, street or landmark"
+                      required
+                    />
+
+                  </div>
+
+                  <div className="booking-form-group">
+
+                    <label htmlFor="bookingDate">
+                      Preferred Date
+                    </label>
+
+                    <input
+                      type="date"
+                      id="bookingDate"
+                      value={bookingDate}
+                      min={minimumDate}
+                      onChange={(e) =>
+                        setBookingDate(e.target.value)
+                      }
+                      required
+                    />
+
+                  </div>
+
+                  <div className="booking-form-group">
+
+                    <label htmlFor="bookingTime">
+                      Preferred Time
+                    </label>
+
+                    <input
+                      type="time"
+                      id="bookingTime"
+                      value={bookingTime}
+                      onChange={(e) =>
+                        setBookingTime(e.target.value)
+                      }
+                      required
+                    />
+
+                  </div>
+
+                  {bookingMessage && (
+                    <p
+                      className="booking-success"
+                      role="status"
+                    >
+                      {bookingMessage}
+                    </p>
+                  )}
+
+                  {bookingError && (
+                    <p
+                      className="booking-error"
+                      role="alert"
+                    >
+                      {bookingError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="booking-submit-btn"
+                    disabled={bookingLoading || !serviceName}
+                  >
+                    {bookingLoading
+                      ? "Submitting Booking..."
+                      : "Submit Booking"}
+                  </button>
+
+                </form>
+              )}
+
+            </section>
 
           </div>
-
-        </article>
-
-      ))}
-
-    </div>
-
-  ) : (
-
-    <p>
-      This provider has not listed any active services yet.
-    </p>
-
-  )}
-
-</section>
-
-
-          </div>
-
         )}
 
       </main>

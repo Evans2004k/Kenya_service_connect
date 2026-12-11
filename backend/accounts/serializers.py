@@ -2,7 +2,20 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from django.utils.text import slugify
-from .models import UserProfile, PlatformSettings
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+
+from .models import (
+    UserProfile,
+    PlatformSettings,
+    ProviderNotificationPreference
+)
+
+
+# ==========================================
+# USER REGISTRATION SERIALIZER
+# ==========================================
 
 class RegisterSerializer(serializers.ModelSerializer):
 
@@ -60,6 +73,17 @@ class RegisterSerializer(serializers.ModelSerializer):
             'role'
         ]
 
+    def validate_email(self, value):
+
+        value = value.strip().lower()
+
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "An account with this email address already exists."
+            )
+
+        return value
+
     def create(self, validated_data):
 
         phone = validated_data.pop('phone', '')
@@ -71,14 +95,26 @@ class RegisterSerializer(serializers.ModelSerializer):
 
         email = validated_data.get('email', '').strip().lower()
 
-        # Generate a username from the email address
-        supplied_username = validated_data.pop('username', '').strip()
+        supplied_username = validated_data.pop(
+            'username', ''
+        ).strip()
 
         if supplied_username:
+
             username = supplied_username
+
+            if User.objects.filter(username=username).exists():
+                raise serializers.ValidationError({
+                    'username': "This username is already taken."
+                })
+
         else:
+
             email_name = email.split('@')[0]
-            base_username = slugify(email_name).replace('-', '_')
+
+            base_username = slugify(
+                email_name
+            ).replace('-', '_')
 
             if not base_username:
                 base_username = 'consumer'
@@ -87,31 +123,40 @@ class RegisterSerializer(serializers.ModelSerializer):
             counter = 1
 
             while User.objects.filter(username=username).exists():
+
                 suffix = f'_{counter}'
-                username = base_username[:150 - len(suffix)] + suffix
+
+                username = (
+                    base_username[:150 - len(suffix)]
+                    + suffix
+                )
+
                 counter += 1
 
+        # Create inactive account pending administrator approval.
         user = User.objects.create_user(
             username=username,
             password=password,
+            is_active=False,
             **validated_data
         )
 
+        # Create user profile with pending approval.
         UserProfile.objects.create(
             user=user,
             phone=phone,
             county=county,
             town=town,
-            role=role
+            role=role,
+            approval_status='pending'
         )
 
         return user
 
 
+# ==========================================
 # LOGIN SERIALIZER
-
-from django.contrib.auth import authenticate
-
+# ==========================================
 
 class LoginSerializer(serializers.Serializer):
 
@@ -127,19 +172,44 @@ class LoginSerializer(serializers.Serializer):
         username = attrs.get('username')
         password = attrs.get('password')
 
-        user = authenticate(
-            username=username,
-            password=password
-        )
+        # Check credentials without allowing inactive accounts.
+        user = User.objects.filter(
+            username=username
+        ).first()
 
-        if not user:
+        if not user or not user.check_password(password):
             raise serializers.ValidationError(
                 "Invalid username or password."
             )
 
+        profile = getattr(user, 'profile', None)
+
+        # Check approval status.
+        if profile and profile.approval_status == 'pending':
+            raise serializers.ValidationError(
+                "Your account is awaiting administrator approval."
+            )
+
+        if profile and profile.approval_status == 'rejected':
+            raise serializers.ValidationError(
+                "Your registration was rejected. Please contact KenyaConnect support."
+            )
+
+        # Only approved and active accounts can log in.
         if not user.is_active:
             raise serializers.ValidationError(
-                "This account is inactive."
+                "Your account is inactive. Please contact the administrator."
+            )
+
+        # Protect accounts without profiles, except administrators.
+        if not profile and not user.is_superuser:
+            raise serializers.ValidationError(
+                "Your account profile is unavailable. Please contact support."
+            )
+
+        if profile and profile.approval_status != 'approved':
+            raise serializers.ValidationError(
+                "Your account has not been approved."
             )
 
         attrs['user'] = user
@@ -147,8 +217,9 @@ class LoginSerializer(serializers.Serializer):
         return attrs
 
 
-
+# ==========================================
 # USER PROFILE SERIALIZER
+# ==========================================
 
 class UserProfileSerializer(serializers.ModelSerializer):
 
@@ -214,15 +285,21 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
 
 
+# ==========================================
 # ADMIN USER MANAGEMENT SERIALIZER
+# ==========================================
 
 class AdminUserSerializer(serializers.ModelSerializer):
 
     role = serializers.SerializerMethodField()
     phone = serializers.SerializerMethodField()
+    approval_status = serializers.SerializerMethodField()
+    business_profile_id = serializers.SerializerMethodField()
+    business_is_verified = serializers.SerializerMethodField()
 
     class Meta:
         model = User
+
         fields = [
             'id',
             'username',
@@ -231,11 +308,15 @@ class AdminUserSerializer(serializers.ModelSerializer):
             'email',
             'role',
             'phone',
+            'approval_status',
             'is_active',
-            'date_joined'
+            'date_joined',
+            'business_profile_id',
+            'business_is_verified'
         ]
 
     def get_role(self, obj):
+
         profile = getattr(obj, 'profile', None)
 
         if profile:
@@ -247,6 +328,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         return 'unassigned'
 
     def get_phone(self, obj):
+
         profile = getattr(obj, 'profile', None)
 
         if profile:
@@ -254,13 +336,43 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
         return ''
 
+    def get_approval_status(self, obj):
+
+        profile = getattr(obj, 'profile', None)
+
+        if profile:
+            return profile.approval_status
+
+        if obj.is_superuser:
+            return 'approved'
+
+        return 'unassigned'
+
+    def get_business_profile(self, obj):
+
+        try:
+            return obj.business
+        except obj.__class__.DoesNotExist:
+            return None
+        except AttributeError:
+            return None
+
+    def get_business_profile_id(self, obj):
+
+        business = self.get_business_profile(obj)
+
+        return business.id if business else None
+
+    def get_business_is_verified(self, obj):
+
+        business = self.get_business_profile(obj)
+
+        return business.is_verified if business else None
 
 
+# ==========================================
 # ADMIN PASSWORD CHANGE SERIALIZER
-
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError as DjangoValidationError
-
+# ==========================================
 
 class AdminChangePasswordSerializer(serializers.Serializer):
 
@@ -304,6 +416,7 @@ class AdminChangePasswordSerializer(serializers.Serializer):
 
         try:
             validate_password(new_password, user=user)
+
         except DjangoValidationError as error:
             raise serializers.ValidationError({
                 'new_password': error.messages
@@ -311,7 +424,9 @@ class AdminChangePasswordSerializer(serializers.Serializer):
 
         if user.check_password(new_password):
             raise serializers.ValidationError({
-                'new_password': "Choose a password different from your current password."
+                'new_password': (
+                    "Choose a password different from your current password."
+                )
             })
 
         return attrs
@@ -320,15 +435,18 @@ class AdminChangePasswordSerializer(serializers.Serializer):
 
         user = self.context['request'].user
 
-        user.set_password(self.validated_data['new_password'])
+        user.set_password(
+            self.validated_data['new_password']
+        )
+
         user.save()
 
         return user
 
 
-
-
+# ==========================================
 # PLATFORM SETTINGS SERIALIZER
+# ==========================================
 
 class PlatformSettingsSerializer(serializers.ModelSerializer):
 
@@ -343,6 +461,26 @@ class PlatformSettingsSerializer(serializers.ModelSerializer):
             'website',
             'allow_consumer_registration',
             'allow_provider_registration',
+            'updated_at'
+        ]
+
+        read_only_fields = ['updated_at']
+
+
+# ==========================================
+# PROVIDER NOTIFICATION PREFERENCES
+# ==========================================
+
+class ProviderNotificationPreferenceSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = ProviderNotificationPreference
+
+        fields = [
+            'booking_notifications',
+            'review_notifications',
+            'subscription_notifications',
+            'platform_announcements',
             'updated_at'
         ]
 

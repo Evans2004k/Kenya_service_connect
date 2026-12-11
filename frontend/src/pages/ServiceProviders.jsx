@@ -1,8 +1,8 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import ProviderCard from "../components/providerCard";
 
+import ProviderCard from "../components/providerCard";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
@@ -39,7 +39,6 @@ const counties = [
 ];
 
 function ServiceProviders() {
-
   const [searchParams] = useSearchParams();
 
   // Read search information from the URL
@@ -52,15 +51,24 @@ function ServiceProviders() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Search state
+  const [search, setSearch] = useState(initialService);
+  const [locationSearch, setLocationSearch] = useState(initialLocation);
+
+  // Filter states
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+  const [selectedCounty, setSelectedCounty] = useState("");
+  const [mobileOnly, setMobileOnly] = useState(false);
+
+  // Sorting state
+  const [sortBy, setSortBy] = useState("name");
+
   // Fetch providers from Django
   useEffect(() => {
-
     const controller = new AbortController();
 
     const fetchProviders = async () => {
-
       try {
-
         setLoading(true);
         setError("");
 
@@ -81,7 +89,9 @@ function ServiceProviders() {
         const data = await response.json();
 
         if (!Array.isArray(data)) {
-          throw new Error("The provider API did not return a valid list.");
+          throw new Error(
+            "The provider API did not return a valid list."
+          );
         }
 
         // Convert Django field names into React field names
@@ -101,8 +111,9 @@ function ServiceProviders() {
             business.county,
           ]
             .filter(Boolean)
-            .filter((value, index, array) =>
-              array.indexOf(value) === index
+            .filter(
+              (value, index, array) =>
+                array.indexOf(value) === index
             )
             .join(", "),
 
@@ -111,56 +122,37 @@ function ServiceProviders() {
 
           // Customer reviews and ratings from Django
           price: null,
-          rating: business.average_rating,
-          reviews: business.total_reviews,
-          verified: false,
+          rating: business.average_rating ?? 0,
+          reviews: business.total_reviews ?? 0,
+
+          // Read the actual verification status from Django
+          verified: business.is_verified === true,
         }));
 
         setProviders(formattedProviders);
-
       } catch (err) {
-
         if (err.name !== "AbortError") {
           console.error("Provider loading error:", err);
           setError(err.message);
         }
-
       } finally {
-
         if (!controller.signal.aborted) {
           setLoading(false);
         }
-
       }
-
     };
 
     fetchProviders();
 
     return () => controller.abort();
-
   }, []);
-
-  // Search state
-  const [search, setSearch] = useState(initialService);
-  const [locationSearch, setLocationSearch] = useState(initialLocation);
-
-  // Filter states
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [selectedCounty, setSelectedCounty] = useState("");
-  const [mobileOnly, setMobileOnly] = useState(false);
-
-  // Sorting state
-  const [sortBy, setSortBy] = useState("name");
 
   // Filter and sort providers
   const filteredProviders = useMemo(() => {
-
     const searchTerm = search.toLowerCase().trim();
     const locationTerm = locationSearch.toLowerCase().trim();
 
     const results = providers.filter((provider) => {
-
       const searchableText = [
         provider.name,
         provider.category,
@@ -174,7 +166,6 @@ function ServiceProviders() {
         .toLowerCase();
 
       return (
-
         searchableText.includes(searchTerm) &&
 
         (
@@ -184,28 +175,30 @@ function ServiceProviders() {
           provider.location?.toLowerCase().includes(locationTerm)
         ) &&
 
-        (!selectedCategory ||
-          provider.category === selectedCategory) &&
+        (
+          !selectedCategory ||
+          provider.category === selectedCategory
+        ) &&
 
-        (!selectedCounty ||
-          provider.county === selectedCounty) &&
+        (
+          !selectedCounty ||
+          provider.county === selectedCounty
+        ) &&
 
-        (!mobileOnly || provider.mobileService)
-
+        (
+          !mobileOnly ||
+          provider.mobileService
+        )
       );
-
     });
 
     return results.sort((a, b) => {
-
       if (sortBy === "name") {
-        return a.name.localeCompare(b.name);
+        return (a.name || "").localeCompare(b.name || "");
       }
 
       return 0;
-
     });
-
   }, [
     providers,
     search,
@@ -223,13 +216,10 @@ function ServiceProviders() {
       <main className="providers-page">
 
         {/* HERO SECTION */}
-
         <section className="providers-hero">
-
           <h1>Service providers</h1>
 
           <div className="provider-search">
-
             <input
               type="text"
               name="serviceSearch"
@@ -248,14 +238,13 @@ function ServiceProviders() {
               value={locationSearch}
               onChange={(e) => setLocationSearch(e.target.value)}
             />
-
           </div>
 
           <div className="county-list">
-
             {counties.map((county) => (
               <button
                 key={county}
+                type="button"
                 className={
                   selectedCounty === county
                     ? "county-btn active"
@@ -270,26 +259,21 @@ function ServiceProviders() {
                 {county}
               </button>
             ))}
-
           </div>
-
         </section>
 
         {/* DIRECTORY SECTION */}
-
         <section className="provider-directory">
 
           {/* SIDEBAR */}
-
           <aside className="provider-sidebar">
-
             <h2>CATEGORY</h2>
 
             <div className="category-list">
-
               {categories.map((category) => (
                 <button
                   key={category}
+                  type="button"
                   className={
                     selectedCategory === category
                       ? "category-btn active"
@@ -304,13 +288,11 @@ function ServiceProviders() {
                   {category}
                 </button>
               ))}
-
             </div>
 
             <h2>FILTERS</h2>
 
             <label className="filter-option">
-
               <input
                 type="checkbox"
                 checked={mobileOnly}
@@ -318,7 +300,6 @@ function ServiceProviders() {
               />
 
               Mobile / on-site services
-
             </label>
 
             <label className="filter-label">
@@ -333,6 +314,7 @@ function ServiceProviders() {
             </select>
 
             <button
+              type="button"
               className="clear-filters"
               onClick={() => {
                 setSelectedCategory("");
@@ -345,62 +327,43 @@ function ServiceProviders() {
             >
               Clear filters
             </button>
-
           </aside>
 
           {/* PROVIDER CARDS */}
-
           <div className="provider-results">
-
             <div className="results-heading">
-
               <h2>Available service providers</h2>
 
               <p>
                 {filteredProviders.length} providers found
               </p>
-
             </div>
 
             <div className="provider-grid">
-
               {loading ? (
-
                 <p>Loading service providers...</p>
-
               ) : error ? (
-
                 <p className="error" role="alert">
                   {error}
                 </p>
-
               ) : filteredProviders.length > 0 ? (
-
                 filteredProviders.map((provider) => (
                   <ProviderCard
                     key={provider.id}
                     provider={provider}
                   />
                 ))
-
               ) : (
-
                 <p className="no-results">
                   No matching service providers found.
                 </p>
-
               )}
-
             </div>
-
           </div>
-
         </section>
 
         {/* BECOME A PROVIDER CTA */}
-
         <section className="provider-cta">
-
           <h2>List your service today</h2>
 
           <p>
@@ -414,13 +377,11 @@ function ServiceProviders() {
           >
             Get listed
           </Link>
-
         </section>
 
       </main>
 
       <Footer />
-
     </>
   );
 }

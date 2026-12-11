@@ -1,4 +1,6 @@
 
+from django.utils import timezone
+
 from rest_framework import generics
 from rest_framework.permissions import (
     IsAuthenticated,
@@ -6,6 +8,8 @@ from rest_framework.permissions import (
     AllowAny
 )
 from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+
+from subscriptions.models import ProviderSubscription
 
 from .models import Service
 from .serializers import ServiceSerializer
@@ -81,13 +85,9 @@ class ServiceDetailView(generics.RetrieveUpdateDestroyAPIView):
         )
 
 
-
-
-
-
-
-
-
+# ==========================================
+# PUBLIC BUSINESS SERVICES VIEW
+# ==========================================
 
 class PublicBusinessServicesView(generics.ListAPIView):
 
@@ -99,10 +99,26 @@ class PublicBusinessServicesView(generics.ListAPIView):
     def get_queryset(self):
 
         business_id = self.kwargs["business_id"]
+        today = timezone.localdate()
 
+        # Identify providers with currently valid subscriptions.
+        active_provider_ids = ProviderSubscription.objects.filter(
+            status="active",
+            start_date__lte=today,
+            end_date__gte=today
+        ).values_list(
+            "provider_id",
+            flat=True
+        )
+
+        # Return services only for verified providers
+        # with currently valid subscriptions.
         return Service.objects.filter(
             business_id=business_id,
             business__user__profile__role="provider",
+            business__user__is_active=True,
+            business__is_verified=True,
+            business_id__in=active_provider_ids,
             is_active=True
         ).select_related(
             "business",

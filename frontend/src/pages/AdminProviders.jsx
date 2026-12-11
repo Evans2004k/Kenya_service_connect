@@ -12,6 +12,9 @@ function AdminProviders() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [countyFilter, setCountyFilter] = useState("all");
   const [mobileFilter, setMobileFilter] = useState("all");
+  const [approvalFilter, setApprovalFilter] = useState("all");
+  const [verificationFilter, setVerificationFilter] = useState("all");
+  const [accountFilter, setAccountFilter] = useState("all");
 
   const links = [
     { label: "Overview", path: "/admin-dashboard" },
@@ -48,12 +51,14 @@ function AdminProviders() {
   }, []);
 
   const categories = useMemo(
-    () => [...new Set(providers.map((p) => p.category).filter(Boolean))].sort(),
+    () =>
+      [...new Set(providers.map((p) => p.category).filter(Boolean))].sort(),
     [providers]
   );
 
   const counties = useMemo(
-    () => [...new Set(providers.map((p) => p.county).filter(Boolean))].sort(),
+    () =>
+      [...new Set(providers.map((p) => p.county).filter(Boolean))].sort(),
     [providers]
   );
 
@@ -88,14 +93,61 @@ function AdminProviders() {
         (mobileFilter === "yes" && provider.mobile_service) ||
         (mobileFilter === "no" && !provider.mobile_service);
 
+      const matchesApproval =
+        approvalFilter === "all" ||
+        (provider.approval_status || "approved") === approvalFilter;
+
+      const matchesVerification =
+        verificationFilter === "all" ||
+        (verificationFilter === "verified" && provider.is_verified) ||
+        (verificationFilter === "unverified" && !provider.is_verified);
+
+      const matchesAccount =
+        accountFilter === "all" ||
+        (accountFilter === "active" && provider.account_active) ||
+        (accountFilter === "inactive" && !provider.account_active);
+
       return (
         matchesSearch &&
         matchesCategory &&
         matchesCounty &&
-        matchesMobile
+        matchesMobile &&
+        matchesApproval &&
+        matchesVerification &&
+        matchesAccount
       );
     });
-  }, [providers, search, categoryFilter, countyFilter, mobileFilter]);
+  }, [
+    providers,
+    search,
+    categoryFilter,
+    countyFilter,
+    mobileFilter,
+    approvalFilter,
+    verificationFilter,
+    accountFilter,
+  ]);
+
+  const pendingCount = providers.filter(
+    (p) => p.approval_status === "pending"
+  ).length;
+
+  const approvedCount = providers.filter(
+    (p) => p.approval_status === "approved"
+  ).length;
+
+  const verifiedCount = providers.filter(
+    (p) => p.is_verified
+  ).length;
+
+  const activeAccountCount = providers.filter(
+    (p) => p.account_active
+  ).length;
+
+  const getApprovalLabel = (status) => {
+    const value = status || "approved";
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  };
 
   return (
     <DashboardLayout title="Service Providers" links={links}>
@@ -103,9 +155,12 @@ function AdminProviders() {
 
         <div className="admin-providers-heading">
           <h2>Service Provider Management</h2>
-          <p>View and monitor registered KenyaConnect service providers.</p>
+          <p>
+            View provider accounts, approval status and business verification.
+          </p>
         </div>
 
+        {/* Summary cards */}
         <div className="admin-providers-summary">
           <div className="admin-providers-stat">
             <h3>{providers.length}</h3>
@@ -113,10 +168,23 @@ function AdminProviders() {
           </div>
 
           <div className="admin-providers-stat">
-            <h3>
-              {providers.filter((p) => p.mobile_service).length}
-            </h3>
-            <p>Mobile Service Providers</p>
+            <h3>{activeAccountCount}</h3>
+            <p>Active Accounts</p>
+          </div>
+
+          <div className="admin-providers-stat">
+            <h3>{pendingCount}</h3>
+            <p>Pending Approval</p>
+          </div>
+
+          <div className="admin-providers-stat">
+            <h3>{approvedCount}</h3>
+            <p>Approved Accounts</p>
+          </div>
+
+          <div className="admin-providers-stat">
+            <h3>{verifiedCount}</h3>
+            <p>Verified Businesses</p>
           </div>
 
           <div className="admin-providers-stat">
@@ -130,6 +198,7 @@ function AdminProviders() {
           </div>
         </div>
 
+        {/* Search and filters */}
         <div className="admin-providers-filters">
           <input
             type="text"
@@ -170,11 +239,41 @@ function AdminProviders() {
             <option value="yes">Mobile Service</option>
             <option value="no">Business Location Only</option>
           </select>
+
+          <select
+            value={approvalFilter}
+            onChange={(e) => setApprovalFilter(e.target.value)}
+          >
+            <option value="all">All Approval Statuses</option>
+            <option value="pending">Pending Approval</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+
+          <select
+            value={verificationFilter}
+            onChange={(e) => setVerificationFilter(e.target.value)}
+          >
+            <option value="all">All Verification Statuses</option>
+            <option value="verified">Verified</option>
+            <option value="unverified">Not Verified</option>
+          </select>
+
+          <select
+            value={accountFilter}
+            onChange={(e) => setAccountFilter(e.target.value)}
+          >
+            <option value="all">All Account Statuses</option>
+            <option value="active">Active Accounts</option>
+            <option value="inactive">Inactive Accounts</option>
+          </select>
         </div>
 
         {loading && <p>Loading service providers...</p>}
 
-        {error && <p className="admin-providers-error">{error}</p>}
+        {error && (
+          <p className="admin-providers-error">{error}</p>
+        )}
 
         {!loading && !error && (
           <div className="admin-providers-table-container">
@@ -189,6 +288,9 @@ function AdminProviders() {
                   <th>Phone</th>
                   <th>County</th>
                   <th>Town</th>
+                  <th>Account</th>
+                  <th>Approval</th>
+                  <th>Business Verification</th>
                   <th>Mobile Service</th>
                   <th>Rating</th>
                   <th>Reviews</th>
@@ -210,6 +312,18 @@ function AdminProviders() {
                       <td>{provider.town}</td>
 
                       <td>
+                        {provider.account_active ? "Active" : "Inactive"}
+                      </td>
+
+                      <td>
+                        {getApprovalLabel(provider.approval_status)}
+                      </td>
+
+                      <td>
+                        {provider.is_verified ? "Verified" : "Not verified"}
+                      </td>
+
+                      <td>
                         {provider.mobile_service ? "Yes" : "No"}
                       </td>
 
@@ -225,7 +339,7 @@ function AdminProviders() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="12">
+                    <td colSpan="15">
                       No service providers match your search or filters.
                     </td>
                   </tr>

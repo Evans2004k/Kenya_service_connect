@@ -23,10 +23,13 @@ import ProviderDashboard from "./pages/ProviderDashboard";
 import ProviderBusiness from "./pages/ProviderBusiness";
 import ProviderServices from "./pages/ProviderServices";
 import ProviderReviews from "./pages/ProviderReviews";
+import ProviderSettings from "./pages/ProviderSettings";
+import ProviderSubscription from "./pages/ProviderSubscription";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminProviders from "./pages/AdminProviders";
 import AdminSettings from "./pages/AdminSettings";
+import AdminSubscriptions from "./pages/AdminSubscriptions";
 
 import './App.css';
 
@@ -105,6 +108,17 @@ function App() {
   }
 />
 
+{/* ADMIN SUBSCRIPTION MANAGEMENT */}
+
+<Route
+  path="/admin-dashboard/subscriptions"
+  element={
+    <ProtectedRoute allowedRoles={["admin"]}>
+      <AdminSubscriptions />
+    </ProtectedRoute>
+  }
+/>
+
 {/* ADMIN SETTINGS */}
 
 <Route
@@ -135,10 +149,30 @@ function App() {
 />
 
 <Route
+  path="/provider-dashboard/settings"
+  element={
+    <ProtectedRoute allowedRoles={["provider"]}>
+      <ProviderSettings />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
   path="/provider-dashboard/reviews"
   element={
     <ProtectedRoute allowedRoles={["provider"]}>
       <ProviderReviews />
+    </ProtectedRoute>
+  }
+/>
+
+{/* PROVIDER SUBSCRIPTION MANAGEMENT */}
+
+<Route
+  path="/provider-dashboard/subscriptions"
+  element={
+    <ProtectedRoute allowedRoles={["provider"]}>
+      <ProviderSubscription />
     </ProtectedRoute>
   }
 />

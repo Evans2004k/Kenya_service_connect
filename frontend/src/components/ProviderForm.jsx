@@ -87,16 +87,10 @@ registrationData.append('mobileService', formData.mobileService);
       setIsLoading(true);
 
       // Send registration data to Django backend
-      const response = await API.post(
+    const response = await API.post(
   'provider/register/',
-  registrationData,
-  {
-    headers: {
-      'Content-Type': 'multipart/form-data'
-    }
-  }
+  registrationData
 );
-
       // Get generated username from backend
       setUsername(response.data.user.username);
 

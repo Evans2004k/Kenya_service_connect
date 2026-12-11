@@ -12,7 +12,6 @@ from .models import UserProfile, BusinessProfile
 # BUSINESS PROFILE SERIALIZER
 # ==========================================
 
-
 class BusinessProfileSerializer(serializers.ModelSerializer):
 
     average_rating = serializers.SerializerMethodField()
@@ -63,6 +62,7 @@ class BusinessProfileSerializer(serializers.ModelSerializer):
 
         return obj.reviews.count()
 
+
 # ==========================================
 # PROVIDER REGISTRATION SERIALIZER
 # ==========================================
@@ -72,7 +72,9 @@ class ProviderRegistrationSerializer(serializers.Serializer):
     businessName = serializers.CharField(max_length=150)
     fullName = serializers.CharField(max_length=150)
     email = serializers.EmailField()
+
     phone = serializers.CharField(max_length=20)
+
     password = serializers.CharField(
         write_only=True,
         min_length=8
@@ -84,6 +86,7 @@ class ProviderRegistrationSerializer(serializers.Serializer):
 
     county = serializers.CharField(max_length=100)
     town = serializers.CharField(max_length=100)
+
     location = serializers.CharField(
         max_length=200,
         required=False,
@@ -120,8 +123,10 @@ class ProviderRegistrationSerializer(serializers.Serializer):
         email = validated_data["email"]
         password = validated_data["password"]
 
-        # Use the business name as the login username.
-        username = slugify(business_name).replace("-", "_")
+        # Generate username from business name.
+        username = slugify(
+            business_name
+        ).replace("-", "_")
 
         if not username:
             raise serializers.ValidationError({
@@ -130,37 +135,49 @@ class ProviderRegistrationSerializer(serializers.Serializer):
 
         username = username[:150]
 
-        # Ensure the username is unique.
+        # Ensure username is unique.
         base_username = username
         counter = 1
 
         while User.objects.filter(username=username).exists():
+
             suffix = f"_{counter}"
-            username = base_username[:150 - len(suffix)] + suffix
+
+            username = (
+                base_username[:150 - len(suffix)]
+                + suffix
+            )
+
             counter += 1
 
-        # Split full name into first and last names.
+        # Split full name.
         name_parts = full_name.strip().split(maxsplit=1)
 
         first_name = name_parts[0]
-        last_name = name_parts[1] if len(name_parts) > 1 else ""
+        last_name = (
+            name_parts[1]
+            if len(name_parts) > 1
+            else ""
+        )
 
-        # Create the user account.
+        # Create an inactive account awaiting approval.
         user = User.objects.create_user(
             username=username,
             email=email,
             password=password,
             first_name=first_name,
-            last_name=last_name
+            last_name=last_name,
+            is_active=False
         )
 
-        # Create provider user profile.
+        # Create provider profile with pending approval.
         UserProfile.objects.create(
             user=user,
             role="provider",
             phone=validated_data["phone"],
             county=validated_data["county"],
-            town=validated_data["town"]
+            town=validated_data["town"],
+            approval_status="pending"
         )
 
         # Create business profile.
@@ -173,14 +190,13 @@ class ProviderRegistrationSerializer(serializers.Serializer):
             town=validated_data["town"],
             location=validated_data.get("location", ""),
             description=validated_data["description"],
-            mobile_service=validated_data.get("mobileService", False),
+            mobile_service=validated_data.get(
+                "mobileService", False
+            ),
             business_image=validated_data.get("businessImage")
         )
 
         return user
-
-
-
 
 
 # ==========================================
@@ -190,8 +206,29 @@ class ProviderRegistrationSerializer(serializers.Serializer):
 class AdminProviderSerializer(serializers.ModelSerializer):
 
     provider_name = serializers.SerializerMethodField()
-    email = serializers.EmailField(source="user.email", read_only=True)
-    username = serializers.CharField(source="user.username", read_only=True)
+
+    email = serializers.EmailField(
+        source="user.email",
+        read_only=True
+    )
+
+    username = serializers.CharField(
+        source="user.username",
+        read_only=True
+    )
+
+    account_active = serializers.BooleanField(
+        source="user.is_active",
+        read_only=True
+    )
+
+    approval_status = serializers.CharField(
+        source="user.profile.approval_status",
+        read_only=True
+    )
+
+    average_rating = serializers.SerializerMethodField()
+    total_reviews = serializers.SerializerMethodField()
 
     class Meta:
         model = BusinessProfile
@@ -202,6 +239,9 @@ class AdminProviderSerializer(serializers.ModelSerializer):
             "provider_name",
             "username",
             "email",
+            "account_active",
+            "approval_status",
+            "is_verified",
             "category",
             "phone",
             "county",
@@ -213,22 +253,32 @@ class AdminProviderSerializer(serializers.ModelSerializer):
             "average_rating",
             "total_reviews",
             "created_at",
+            "updated_at",
         ]
 
-    average_rating = serializers.SerializerMethodField()
-    total_reviews = serializers.SerializerMethodField()
+        read_only_fields = fields
 
     def get_provider_name(self, obj):
-        return obj.user.get_full_name() or obj.user.username
+
+        return (
+            obj.user.get_full_name()
+            or obj.user.username
+        )
 
     def get_average_rating(self, obj):
+
         result = obj.reviews.aggregate(
             average=Avg("rating")
         )
 
         average = result["average"]
 
-        return round(average, 1) if average is not None else 0.0
+        return (
+            round(average, 1)
+            if average is not None
+            else 0.0
+        )
 
     def get_total_reviews(self, obj):
+
         return obj.reviews.count()

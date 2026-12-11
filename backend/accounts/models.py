@@ -3,12 +3,22 @@ from django.db import models
 from django.contrib.auth.models import User
 
 
+# ==========================================
+# USER PROFILE
+# ==========================================
+
 class UserProfile(models.Model):
 
     ROLE_CHOICES = [
         ('consumer', 'Consumer'),
         ('provider', 'Service Provider'),
         ('admin', 'Administrator'),
+    ]
+
+    APPROVAL_STATUS_CHOICES = [
+        ('pending', 'Pending Approval'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
     ]
 
     user = models.OneToOneField(
@@ -21,6 +31,12 @@ class UserProfile(models.Model):
         max_length=20,
         choices=ROLE_CHOICES,
         default='consumer'
+    )
+
+    approval_status = models.CharField(
+        max_length=20,
+        choices=APPROVAL_STATUS_CHOICES,
+        default='approved'
     )
 
     phone = models.CharField(
@@ -47,8 +63,12 @@ class UserProfile(models.Model):
     )
 
     def __str__(self):
-        return f"{self.user.username} - {self.role}"
+        return f"{self.user.username} - {self.role} ({self.approval_status})"
 
+
+# ==========================================
+# BUSINESS PROFILE
+# ==========================================
 
 class BusinessProfile(models.Model):
 
@@ -102,7 +122,6 @@ class BusinessProfile(models.Model):
 
     description = models.TextField()
 
-    # Business profile image
     business_image = models.ImageField(
         upload_to='business_profiles/',
         blank=True,
@@ -115,6 +134,10 @@ class BusinessProfile(models.Model):
 
     is_verified = models.BooleanField(
         default=False
+    )
+
+    profile_views = models.PositiveBigIntegerField(
+        default=0
     )
 
     created_at = models.DateTimeField(
@@ -133,7 +156,9 @@ class BusinessProfile(models.Model):
         verbose_name_plural = "Service Providers"
 
 
+# ==========================================
 # KENYACONNECT PLATFORM SETTINGS
+# ==========================================
 
 class PlatformSettings(models.Model):
 
@@ -163,7 +188,7 @@ class PlatformSettings(models.Model):
         default=""
     )
 
-        # Registration controls
+    # Registration controls
     allow_consumer_registration = models.BooleanField(
         default=True
     )
@@ -187,3 +212,39 @@ class PlatformSettings(models.Model):
     class Meta:
         verbose_name = "Platform Settings"
         verbose_name_plural = "Platform Settings"
+
+
+# ==========================================
+# PROVIDER NOTIFICATION PREFERENCES
+# ==========================================
+
+class ProviderNotificationPreference(models.Model):
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="notification_preferences"
+    )
+
+    booking_notifications = models.BooleanField(
+        default=True
+    )
+
+    review_notifications = models.BooleanField(
+        default=True
+    )
+
+    subscription_notifications = models.BooleanField(
+        default=True
+    )
+
+    platform_announcements = models.BooleanField(
+        default=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    def __str__(self):
+        return f"Notification preferences - {self.user.username}"

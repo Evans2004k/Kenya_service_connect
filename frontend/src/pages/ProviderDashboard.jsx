@@ -10,6 +10,24 @@ function ProviderDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Provider dashboard statistics
+  const [dashboardStats, setDashboardStats] = useState({
+    total_bookings: 0,
+    pending_bookings: 0,
+    accepted_bookings: 0,
+    completed_bookings: 0
+  });
+
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
+
+  // Customer bookings
+  const [bookings, setBookings] = useState([]);
+  const [bookingsLoading, setBookingsLoading] = useState(true);
+  const [bookingError, setBookingError] = useState("");
+  const [bookingMessage, setBookingMessage] = useState("");
+  const [updatingId, setUpdatingId] = useState(null);
+
   const links = [
     { label: "Overview", path: "/provider-dashboard" },
     { label: "My Business", path: "/provider-dashboard/business" },
@@ -20,67 +38,234 @@ function ProviderDashboard() {
     { label: "Settings", path: "/provider-dashboard/settings" }
   ];
 
-  // Fetch the logged-in provider's business profile
+  // ==========================================
+  // FETCH BUSINESS PROFILE
+  // ==========================================
+
   const fetchBusinessProfile = async () => {
-
     try {
-
       setLoading(true);
       setError("");
 
       const response = await API.get("provider/business/");
-
       setBusiness(response.data);
 
     } catch (err) {
-
       console.error("Business profile error:", err);
 
       if (err.response?.status === 401) {
         setError("Your session has expired. Please log in again.");
-      } 
-      else if (err.response?.status === 403) {
+      } else if (err.response?.status === 403) {
         setError("Provider access is required to view this dashboard.");
-      } 
-      else if (err.response?.status === 404) {
+      } else if (err.response?.status === 404) {
         setError("Your business profile has not been created or could not be found.");
-      } 
-      else {
+      } else {
         setError("Unable to load your business profile. Please try again.");
       }
 
     } finally {
-
       setLoading(false);
-
     }
   };
 
-  // Load business information when the dashboard opens
+  // ==========================================
+  // FETCH PROVIDER DASHBOARD STATISTICS
+  // ==========================================
+
+  const fetchDashboardStats = async () => {
+    try {
+      setStatsLoading(true);
+      setStatsError("");
+
+      const response = await API.get(
+        "accounts/provider/dashboard-stats/"
+      );
+
+      setDashboardStats(response.data);
+
+    } catch (err) {
+      console.error("Provider dashboard statistics error:", err);
+
+      if (err.response?.status === 401) {
+        setStatsError("Your session has expired. Please log in again.");
+      } else if (err.response?.status === 403) {
+        setStatsError("Provider access is required.");
+      } else {
+        setStatsError("Unable to load dashboard statistics.");
+      }
+
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
+  // ==========================================
+  // FETCH BOOKINGS RECEIVED BY THIS PROVIDER
+  // ==========================================
+
+  const fetchBookings = async () => {
+    try {
+      setBookingsLoading(true);
+      setBookingError("");
+
+      const response = await API.get("bookings/provider/");
+
+      setBookings(
+        Array.isArray(response.data)
+          ? response.data
+          : response.data.results || []
+      );
+
+    } catch (err) {
+      console.error("Provider bookings error:", err);
+
+      if (err.response?.status === 401) {
+        setBookingError("Your session has expired. Please log in again.");
+      } else if (err.response?.status === 403) {
+        setBookingError("Provider access is required to view customer bookings.");
+      } else {
+        setBookingError("Unable to load customer bookings. Please try again.");
+      }
+
+    } finally {
+      setBookingsLoading(false);
+    }
+  };
+
+  // ==========================================
+  // UPDATE BOOKING STATUS
+  // ==========================================
+
+  const updateBookingStatus = async (bookingId, newStatus) => {
+
+    const actionMessages = {
+      accepted: "Are you sure you want to accept this booking?",
+      rejected: "Are you sure you want to reject this booking?",
+      completed: "Mark this booking as completed?"
+    };
+
+    const confirmed = window.confirm(
+      actionMessages[newStatus]
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setUpdatingId(bookingId);
+      setBookingError("");
+      setBookingMessage("");
+
+      await API.patch(
+        `bookings/provider/${bookingId}/status/`,
+        { status: newStatus }
+      );
+
+      const successMessages = {
+        accepted: "Booking accepted successfully.",
+        rejected: "Booking rejected successfully.",
+        completed: "Booking marked as completed."
+      };
+
+      setBookingMessage(successMessages[newStatus]);
+
+      // Refresh bookings and statistics
+      await fetchBookings();
+      await fetchDashboardStats();
+
+    } catch (err) {
+      console.error("Booking status update error:", err);
+
+      const responseData = err.response?.data;
+
+      if (responseData) {
+        const message = Object.values(responseData)
+          .flat()
+          .join(" ");
+
+        setBookingError(
+          message || "Unable to update booking status."
+        );
+      } else {
+        setBookingError(
+          "Unable to update booking status. Please try again."
+        );
+      }
+
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // ==========================================
+  // LOAD DASHBOARD INFORMATION
+  // ==========================================
+
   useEffect(() => {
     fetchBusinessProfile();
+    fetchBookings();
+    fetchDashboardStats();
   }, []);
+
+  // ==========================================
+  // FORMAT BOOKING DATE
+  // ==========================================
+
+  const formatDate = (date) => {
+    if (!date) return "Not specified";
+
+    return new Date(`${date}T00:00:00`).toLocaleDateString(
+      "en-KE",
+      {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      }
+    );
+  };
+
+  // ==========================================
+  // FORMAT BOOKING TIME
+  // ==========================================
+
+  const formatTime = (time) => {
+    if (!time) return "Not specified";
+
+    const [hours, minutes] = time.split(":");
+    const date = new Date();
+
+    date.setHours(Number(hours), Number(minutes), 0);
+
+    return date.toLocaleTimeString("en-KE", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true
+    });
+  };
+
+  // ==========================================
+  // DASHBOARD STATISTICS
+  // ==========================================
 
   const stats = [
     {
-      title: "My Services",
-      value: "--",
-      description: "Published services"
+      title: "Total Bookings",
+      value: dashboardStats.total_bookings,
+      description: "All customer bookings"
     },
     {
-      title: "Profile Views",
-      value: "--",
-      description: "Business profile visits"
+      title: "Pending Requests",
+      value: dashboardStats.pending_bookings,
+      description: "Bookings awaiting response"
     },
     {
-      title: "Customer Requests",
-      value: "--",
-      description: "Total customer enquiries"
+      title: "Accepted Bookings",
+      value: dashboardStats.accepted_bookings,
+      description: "Bookings accepted"
     },
     {
-      title: "Average Rating",
-      value: "--",
-      description: "Customer reviews"
+      title: "Completed Bookings",
+      value: dashboardStats.completed_bookings,
+      description: "Successfully completed bookings"
     }
   ];
 
@@ -115,7 +300,9 @@ function ProviderDashboard() {
 
             <h3>{stat.title}</h3>
 
-            <h2>{stat.value}</h2>
+            <h2>
+              {statsLoading ? "..." : stat.value}
+            </h2>
 
             <p>{stat.description}</p>
 
@@ -124,6 +311,20 @@ function ProviderDashboard() {
         ))}
 
       </div>
+
+      {statsError && (
+        <div className="alert alert-danger mt-3">
+          {statsError}
+
+          <button
+            type="button"
+            className="btn btn-dark btn-sm ms-2"
+            onClick={fetchDashboardStats}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* BUSINESS PROFILE OVERVIEW */}
 
@@ -234,6 +435,185 @@ function ProviderDashboard() {
           </Link>
 
         </div>
+
+      </div>
+
+      {/* CUSTOMER BOOKING MANAGEMENT */}
+
+      <div className="dashboard-panel provider-bookings">
+
+        <div className="bookings-heading">
+
+          <div>
+            <h2>Customer Bookings</h2>
+            <p>Review and manage service requests from customers.</p>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-dark"
+            onClick={fetchBookings}
+            disabled={bookingsLoading}
+          >
+            {bookingsLoading ? "Refreshing..." : "Refresh"}
+          </button>
+
+        </div>
+
+        {bookingMessage && (
+          <div className="alert alert-success">
+            {bookingMessage}
+          </div>
+        )}
+
+        {bookingError && (
+          <div className="alert alert-danger">
+            {bookingError}
+          </div>
+        )}
+
+        {bookingsLoading ? (
+
+          <p>Loading customer bookings...</p>
+
+        ) : bookings.length === 0 ? (
+
+          <div className="no-bookings">
+            <h3>No customer bookings yet</h3>
+            <p>
+              New service requests from customers will appear here.
+            </p>
+          </div>
+
+        ) : (
+
+          <div className="bookings-list">
+
+            {bookings.map((booking) => (
+
+              <div className="booking-card" key={booking.id}>
+
+                <div className="booking-card-header">
+
+                  <div>
+                    <h3>{booking.service_name}</h3>
+                    <p>Booking #{booking.id}</p>
+                  </div>
+
+                  <span
+                    className={`booking-status status-${booking.status}`}
+                  >
+                    {booking.status}
+                  </span>
+
+                </div>
+
+                <div className="booking-details">
+
+                  <p>
+                    <strong>Customer:</strong>{" "}
+                    {booking.consumer_username || "Not available"}
+                  </p>
+
+                  <p>
+                    <strong>Phone:</strong>{" "}
+                    {booking.phone_number}
+                  </p>
+
+                  <p>
+                    <strong>Date:</strong>{" "}
+                    {formatDate(booking.booking_date)}
+                  </p>
+
+                  <p>
+                    <strong>Time:</strong>{" "}
+                    {formatTime(booking.booking_time)}
+                  </p>
+
+                  <p>
+                    <strong>County:</strong>{" "}
+                    {booking.county}
+                  </p>
+
+                  <p>
+                    <strong>Town:</strong>{" "}
+                    {booking.town}
+                  </p>
+
+                  <p>
+                    <strong>Location:</strong>{" "}
+                    {booking.location}
+                  </p>
+
+                  {booking.description && (
+                    <p>
+                      <strong>Description:</strong>{" "}
+                      {booking.description}
+                    </p>
+                  )}
+
+                </div>
+
+                {/* BOOKING ACTIONS */}
+
+                {booking.status === "pending" && (
+
+                  <div className="booking-actions">
+
+                    <button
+                      type="button"
+                      className="btn btn-success"
+                      onClick={() =>
+                        updateBookingStatus(booking.id, "accepted")
+                      }
+                      disabled={updatingId === booking.id}
+                    >
+                      {updatingId === booking.id
+                        ? "Updating..."
+                        : "Accept Booking"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      onClick={() =>
+                        updateBookingStatus(booking.id, "rejected")
+                      }
+                      disabled={updatingId === booking.id}
+                    >
+                      {updatingId === booking.id
+                        ? "Updating..."
+                        : "Reject Booking"}
+                    </button>
+
+                  </div>
+
+                )}
+
+                {booking.status === "accepted" && (
+
+                  <button
+                    type="button"
+                    className="btn btn-dark"
+                    onClick={() =>
+                      updateBookingStatus(booking.id, "completed")
+                    }
+                    disabled={updatingId === booking.id}
+                  >
+                    {updatingId === booking.id
+                      ? "Updating..."
+                      : "Mark as Completed"}
+                  </button>
+
+                )}
+
+              </div>
+
+            ))}
+
+          </div>
+
+        )}
 
       </div>
 
