@@ -16,6 +16,12 @@ urlpatterns = [
 
     # Subscriptions API
     path("api/subscriptions/", include("subscriptions.urls")),
+
+    # Reviews API
+    path("api/reviews/", include("reviews.urls")),
+
+    # Bookings API
+    path("api/bookings/", include("bookings.urls")),
 ]
 
 if settings.DEBUG:
