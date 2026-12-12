@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
 import API from "../services/api";
-import "./ProviderServices.css";
+import "../styles/providerServices.css";
 
 function ProviderServices() {
   const [services, setServices] = useState([]);
