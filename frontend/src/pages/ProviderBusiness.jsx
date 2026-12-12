@@ -162,15 +162,11 @@ function ProviderBusiness() {
         updatedData.append("business_image", businessImage);
       }
 
-      const response = await API.put(
+
+     const response = await API.put(
         "provider/business/",
-        updatedData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data"
-          }
-        }
-      );
+       updatedData
+     );
 
       setBusiness(response.data);
       setSuccess("Your business profile was updated successfully.");

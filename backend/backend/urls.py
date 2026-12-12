@@ -22,6 +22,9 @@ urlpatterns = [
 
     # Bookings API
     path("api/bookings/", include("bookings.urls")),
+
+    # Services API
+    path("api/services/", include("services.urls")),
 ]
 
 if settings.DEBUG:
