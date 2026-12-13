@@ -10,7 +10,8 @@ import { getUserProfile } from "../services/authService";
 
 import "../styles/ProviderDetails.css";
 
-const API_URL = "http://127.0.0.1:8000/api/provider/list/";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/").replace(/\/+$/, "");
+const API_URL = `${API_BASE}/provider/list/`;
 
 function ProviderDetails() {
   const { id } = useParams();
@@ -172,7 +173,7 @@ function ProviderDetails() {
         setServicesError("");
 
         const response = await fetch(
-          `http://127.0.0.1:8000/api/services/public/${id}/`,
+          `${API_BASE}/services/public/${id}/`,
           {
             method: "GET",
             headers: {
@@ -221,7 +222,7 @@ function ProviderDetails() {
         setReviewsError("");
 
         const response = await API.get(
-          `reviews/business/${id}/`
+          `${API_BASE}/reviews/business/${id}/`
         );
 
         if (isMounted) {
@@ -305,7 +306,7 @@ function ProviderDetails() {
       try {
         setReviewEligibilityLoading(true);
 
-        const response = await API.get("reviews/my-reviews/");
+        const response = await API.get(`${API_BASE}/reviews/my-reviews/`);
 
         const myReviews = Array.isArray(response.data)
           ? response.data
@@ -402,7 +403,7 @@ function ProviderDetails() {
 
     try {
       const response = await API.post(
-        `reviews/business/${id}/`,
+        `${API_BASE}/reviews/business/${id}/`,
         {
           rating: reviewRating,
           comment: reviewComment.trim(),
@@ -486,7 +487,7 @@ function ProviderDetails() {
       };
 
       const response = await API.post(
-        "bookings/consumer/",
+        `${API_BASE}/bookings/consumer/`,
         bookingData
       );
 
@@ -557,12 +558,12 @@ function ProviderDetails() {
 
               <div className="profile-image-container">
                 <img
-                  src={provider.image || "/images/placeholder.jpg"}
+                  src={provider.image || `${API_BASE}/images/placeholder.jpg`}
                   alt={provider.name}
                   className="profile-image"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = "/images/placeholder.jpg";
+                    e.currentTarget.src = `${API_BASE}/images/placeholder.jpg`;
                   }}
                 />
               </div>

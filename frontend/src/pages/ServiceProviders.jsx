@@ -8,7 +8,8 @@ import Footer from "../components/Footer";
 
 import "../styles/ServiceProviders.css";
 
-const API_URL = "http://127.0.0.1:8000/api/provider/list/";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/").replace(/\/+$/, "");
+const API_URL = `${API_BASE}/provider/list/`;
 
 const categories = [
   "Plumbing",

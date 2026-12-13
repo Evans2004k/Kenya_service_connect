@@ -1,6 +1,23 @@
-
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+
+// API base URL (ends with /api, no trailing slash).
+// Set VITE_API_BASE_URL on Render, e.g. https://your-backend.onrender.com/api/
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/"
+).replace(/\/+$/, "");
+
+// Server root without /api, used for uploaded images
+const SERVER_URL = API_BASE.replace(/\/api$/, "");
+
+// Build a usable image URL whether the backend returns a full URL or a relative path
+const getImageUrl = (path) => {
+  if (!path) return "/images/placeholder.jpg";
+
+  return path.startsWith("http")
+    ? path
+    : `${SERVER_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+};
 
 function ProviderSection() {
   const [providers, setProviders] = useState([]);
@@ -17,7 +34,7 @@ function ProviderSection() {
         setError("");
 
         const response = await fetch(
-          "http://127.0.0.1:8000/api/provider/list/",
+          `${API_BASE}/provider/list/`,
           {
             signal: controller.signal,
           }
@@ -148,10 +165,7 @@ function ProviderSection() {
 
                   {/* Provider image */}
                   <img
-                    src={
-                      provider.business_image ||
-                      "/images/placeholder.jpg"
-                    }
+                    src={getImageUrl(provider.business_image)}
                     className="card-img-top provider-image"
                     alt={provider.business_name}
                     onError={(e) => {
@@ -173,38 +187,33 @@ function ProviderSection() {
                       {provider.category}
                     </p>
 
-                    {/* Business description */}
-                    <p>
-                      {/* Customer ratings and reviews */}
-{provider.total_reviews > 0 ? (
+                    {/* Customer ratings and reviews */}
+                    <div>
+                      {provider.total_reviews > 0 ? (
+                        <p className="mb-2">
+                          <span style={{ color: "#f4b400" }}>
+                            ★
+                          </span>
 
-  <p className="mb-2">
+                          {" "}
 
-    <span style={{ color: "#f4b400" }}>
-      ★
-    </span>
+                          <strong>
+                            {Number(provider.average_rating).toFixed(1)}
+                          </strong>
 
-    {" "}
+                          {" "}
 
-    <strong>
-      {Number(provider.average_rating).toFixed(1)}
-    </strong>
-
-    {" "}
-
-    ({provider.total_reviews}{" "}
-    {provider.total_reviews === 1 ? "review" : "reviews"})
-
-  </p>
-
-) : (
-
-  <p className="text-muted small">
-    No reviews yet
-  </p>
-
-)}
-                    </p>
+                          ({provider.total_reviews}{" "}
+                          {provider.total_reviews === 1
+                            ? "review"
+                            : "reviews"})
+                        </p>
+                      ) : (
+                        <p className="text-muted small">
+                          No reviews yet
+                        </p>
+                      )}
+                    </div>
 
                     {/* Business location */}
                     <p className="text-muted">

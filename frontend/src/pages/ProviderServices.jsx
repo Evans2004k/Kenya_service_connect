@@ -1,8 +1,22 @@
-
 import React, { useEffect, useState } from "react";
 import DashboardLayout from "../components/DashboardLayout";
 import API from "../services/api";
 import "../styles/providerServices.css";
+
+// Server root (without /api/) used for media files such as uploaded images.
+// Example: https://your-backend.onrender.com/api/  ->  https://your-backend.onrender.com
+const SERVER_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/"
+).replace(/\/api\/?$/, "");
+
+// Build a usable image URL whether the backend returns a full URL or a relative path
+const getImageUrl = (path) => {
+  if (!path) return "";
+
+  return path.startsWith("http")
+    ? path
+    : `${SERVER_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+};
 
 function ProviderServices() {
   const [services, setServices] = useState([]);
@@ -391,11 +405,7 @@ function ProviderServices() {
 
               {service.service_image ? (
                 <img
-                  src={
-                    service.service_image.startsWith("http")
-                      ? service.service_image
-                      : `http://127.0.0.1:8000${service.service_image}`
-                  }
+                  src={getImageUrl(service.service_image)}
                   alt={service.name}
                   className="provider-service-image"
                 />
