@@ -10,9 +10,23 @@ const API_BASE = (
 // Server root without /api, used for uploaded images
 const SERVER_URL = API_BASE.replace(/\/api$/, "");
 
+// Inline placeholder: built into the code, so it can never fail to load
+const PLACEHOLDER =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='100%' height='100%' fill='#e9ecef'/></svg>"
+  );
+
+// Swap to the placeholder once only, so a failing image can't loop
+const handleImageError = (e) => {
+  if (e.currentTarget.dataset.fallback) return;
+  e.currentTarget.dataset.fallback = "true";
+  e.currentTarget.src = PLACEHOLDER;
+};
+
 // Build a usable image URL whether the backend returns a full URL or a relative path
 const getImageUrl = (path) => {
-  if (!path) return "/images/placeholder.jpg";
+  if (!path) return PLACEHOLDER;
 
   return path.startsWith("http")
     ? path
@@ -168,11 +182,7 @@ function ProviderSection() {
                     src={getImageUrl(provider.business_image)}
                     className="card-img-top provider-image"
                     alt={provider.business_name}
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src =
-                        "/images/placeholder.jpg";
-                    }}
+                    onError={handleImageError}
                   />
 
                   <div className="card-body">

@@ -1,6 +1,19 @@
-
 import React from "react";
 import { Link } from "react-router-dom";
+
+// Inline placeholder: built into the code, so it can never fail to load
+const PLACEHOLDER =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='100%' height='100%' fill='#e9ecef'/></svg>"
+  );
+
+// Swap to the placeholder once only, so a failing image can't loop
+const handleImageError = (e) => {
+  if (e.currentTarget.dataset.fallback) return;
+  e.currentTarget.dataset.fallback = "true";
+  e.currentTarget.src = PLACEHOLDER;
+};
 
 function ProviderCard({ provider }) {
   const averageRating = provider.average_rating ?? provider.rating;
@@ -10,12 +23,10 @@ function ProviderCard({ provider }) {
     <div className="provider-card">
 
       <img
-        src={provider.image || "/images/placeholder.jpg"}
+        src={provider.image || PLACEHOLDER}
         alt={provider.name}
         className="provider-image"
-        onError={(e) => {
-          e.currentTarget.src = "/images/placeholder.jpg";
-        }}
+        onError={handleImageError}
       />
 
       <div className="provider-card-content">
@@ -32,7 +43,7 @@ function ProviderCard({ provider }) {
           </p>
         )}
 
-                <div className="provider-rating">
+        <div className="provider-rating">
 
           {averageRating > 0 ? (
             <p>

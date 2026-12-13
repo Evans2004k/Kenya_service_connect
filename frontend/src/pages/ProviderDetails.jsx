@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 
@@ -10,8 +9,38 @@ import { getUserProfile } from "../services/authService";
 
 import "../styles/ProviderDetails.css";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/").replace(/\/+$/, "");
+// API base URL (ends with /api, no trailing slash)
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/"
+).replace(/\/+$/, "");
+
 const API_URL = `${API_BASE}/provider/list/`;
+
+// Server root without /api, used for uploaded images
+const SERVER_URL = API_BASE.replace(/\/api$/, "");
+
+// Inline placeholder: built into the code, so it can never fail to load
+const PLACEHOLDER =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='100%' height='100%' fill='#e9ecef'/></svg>"
+  );
+
+// Swap to the placeholder once only, so a failing image can't loop
+const handleImageError = (e) => {
+  if (e.currentTarget.dataset.fallback) return;
+  e.currentTarget.dataset.fallback = "true";
+  e.currentTarget.src = PLACEHOLDER;
+};
+
+// Build a usable image URL whether the backend returns a full URL or a relative path
+const getImageUrl = (path) => {
+  if (!path) return PLACEHOLDER;
+
+  return path.startsWith("http")
+    ? path
+    : `${SERVER_URL}${path.startsWith("/") ? "" : "/"}${path}`;
+};
 
 function ProviderDetails() {
   const { id } = useParams();
@@ -222,7 +251,7 @@ function ProviderDetails() {
         setReviewsError("");
 
         const response = await API.get(
-          `${API_BASE}/reviews/business/${id}/`
+          `reviews/business/${id}/`
         );
 
         if (isMounted) {
@@ -306,7 +335,7 @@ function ProviderDetails() {
       try {
         setReviewEligibilityLoading(true);
 
-        const response = await API.get(`${API_BASE}/reviews/my-reviews/`);
+        const response = await API.get("reviews/my-reviews/");
 
         const myReviews = Array.isArray(response.data)
           ? response.data
@@ -403,7 +432,7 @@ function ProviderDetails() {
 
     try {
       const response = await API.post(
-        `${API_BASE}/reviews/business/${id}/`,
+        `reviews/business/${id}/`,
         {
           rating: reviewRating,
           comment: reviewComment.trim(),
@@ -487,7 +516,7 @@ function ProviderDetails() {
       };
 
       const response = await API.post(
-        `${API_BASE}/bookings/consumer/`,
+        "bookings/consumer/",
         bookingData
       );
 
@@ -558,13 +587,10 @@ function ProviderDetails() {
 
               <div className="profile-image-container">
                 <img
-                  src={provider.image || `${API_BASE}/images/placeholder.jpg`}
+                  src={getImageUrl(provider.image)}
                   alt={provider.name}
                   className="profile-image"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = `${API_BASE}/images/placeholder.jpg`;
-                  }}
+                  onError={handleImageError}
                 />
               </div>
 
@@ -655,9 +681,10 @@ function ProviderDetails() {
 
                       {service.service_image && (
                         <img
-                          src={service.service_image}
+                          src={getImageUrl(service.service_image)}
                           alt={service.name}
                           className="provider-service-image"
+                          onError={handleImageError}
                         />
                       )}
 
