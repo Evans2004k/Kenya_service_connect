@@ -245,6 +245,9 @@ STORAGES = {
     },
 }
 
+# Needed by django-cloudinary-storage's collectstatic command on Django 5.1+
+STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
+
 
 # ==========================================
 # EMAIL CONFIGURATION
