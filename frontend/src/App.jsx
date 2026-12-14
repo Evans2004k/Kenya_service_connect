@@ -20,6 +20,7 @@ import ConsumerDashboard from "./pages/ConsumerDashboard";
 import ConsumerReviews from "./pages/ConsumerReviews";
 import ConsumerProfile from "./pages/ConsumerProfile";
 import ProviderDashboard from "./pages/ProviderDashboard";
+import ProviderRequests from "./pages/ProviderRequests";
 import ProviderBusiness from "./pages/ProviderBusiness";
 import ProviderServices from "./pages/ProviderServices";
 import ProviderReviews from "./pages/ProviderReviews";
@@ -190,6 +191,17 @@ function App() {
     </ProtectedRoute>
   }
  />
+
+{/* PROVIDER CUSTOMER REQUESTS */}
+
+<Route
+  path="/provider-dashboard/requests"
+  element={
+    <ProtectedRoute allowedRoles={["provider"]}>
+      <ProviderRequests />
+    </ProtectedRoute>
+  }
+/>
  <Route
   path="/consumer-dashboard/profile"
   element={
