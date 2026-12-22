@@ -236,14 +236,17 @@ CLOUDINARY_STORAGE = {
 }
 
 # Uploaded images go to Cloudinary; static files behave exactly as before
+
+
 STORAGES = {
     "default": {
         "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
     },
     "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
+
 
 # Needed by django-cloudinary-storage's collectstatic command on Django 5.1+
 STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
