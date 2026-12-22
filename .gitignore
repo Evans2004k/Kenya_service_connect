@@ -17,3 +17,6 @@ __pycache__/
 
 backend/media/
 .env.migration
+
+# Django collected static files
+backend/staticfiles/
